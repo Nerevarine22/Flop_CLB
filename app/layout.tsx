@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, CircleHelp } from "lucide-react";
+import { PopUp, XLogo } from "./controls";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource/space-mono/latin-700.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "FLOP | Creator Leaderboard",
+  description: "FLOP creator rankings on X.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <header className="topbar">
+          <div className="wrap topbar-content">
+            <Link className="logo" href="/" aria-label="FLOP leaderboard">
+              <Image src="/flop.svg" width={150} height={75} alt="FLOP" />
+            </Link>
+            <div className="actions">
+              <PopUp
+                title="How it works"
+                buttonClass="help"
+                label={
+                  <>
+                    <CircleHelp size={18} />
+                    <span>How it works</span>
+                  </>
+                }
+              >
+                <h3>What counts</h3>
+                <p>
+                  Original posts and X Articles about FLOP, plus quotes of @flop_labs posts, count from
+                  18 August 2026. Replies, reposts, the founder and the project account are excluded.
+                </p>
+                <h3>Creator score</h3>
+                <p>
+                  We combine views, likes, reposts and quotes across the entire period. Audience quality,
+                  reach relative to followers and up to 20 posts add to your score. High engagement rates
+                  can trigger a penalty.
+                </p>
+                <h3>Smart followers</h3>
+                <p>
+                  TwitterScore measures how many tracked accounts follow a creator. A dash means the
+                  count is unavailable or pending. The score then excludes this bonus.
+                </p>
+                <a className="text-link" href="https://flop.finance/" target="_blank" rel="noreferrer">
+                  Visit FLOP <ArrowUpRight size={16} />
+                </a>
+              </PopUp>
+              <a
+                className="button primary"
+                href="https://x.com/flop_labs"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <XLogo /> @flop_labs <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        </header>
+        {children}
+      </body>
+    </html>
+  );
+}

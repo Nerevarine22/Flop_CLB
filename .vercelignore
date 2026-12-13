@@ -1,0 +1,11 @@
+.env*
+.dev.vars*
+.wrangler
+.git
+data
+cloud
+scripts
+tests
+docs
+*.sqlite*
+*.db

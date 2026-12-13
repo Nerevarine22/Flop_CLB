@@ -1,0 +1,10 @@
+{
+  "name": "flop-leaderboard-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "flop-leaderboard", "database_id": "REPLACE_WITH_D1_ID" }
+  ]
+}

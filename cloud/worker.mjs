@@ -1,0 +1,49 @@
+import { postsSQL } from "./projection.mjs";
+
+const headers = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "public, max-age=60, s-maxage=120",
+  "X-Content-Type-Options": "nosniff",
+};
+
+async function publicData(request, env, ctx) {
+  const url = new URL(request.url);
+  const creator = /^\/v1\/creators\/([1-9]\d{0,19})\/posts$/.exec(url.pathname);
+  if (request.method !== "GET" || url.search || (url.pathname !== "/v1/board" && !creator))
+    return new Response("Not found", { status: 404 });
+  const cache = caches.default;
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const db = env.DB;
+  let response;
+  if (creator) {
+    const { results } = await db.prepare(postsSQL).bind(creator[1]).all();
+    if (!results.length) return new Response("Not found", { status: 404 });
+    response = Response.json(results, { headers });
+  } else {
+    const { results } = await db
+      .prepare(
+        `
+      SELECT part, payload, through FROM board_snapshot CROSS JOIN board_state
+      WHERE board_state.id=1 ORDER BY part`,
+      )
+      .all();
+    if (!results.length) throw new Error("No published snapshot");
+    const chunks = results.map((r) => r.payload.slice(1, -1));
+    const body =
+      '{"through":' + JSON.stringify(results[0].through) + ',"rows":[' + chunks.join(",") + "]}";
+    response = new Response(body, { headers });
+  }
+  ctx.waitUntil(cache.put(request, response.clone()));
+  return response;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      return await publicData(request, env, ctx);
+    } catch {
+      return new Response("Leaderboard unavailable", { status: 503 });
+    }
+  },
+};

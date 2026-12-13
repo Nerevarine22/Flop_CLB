@@ -1,0 +1,12 @@
+# FLOP artwork
+
+The [FLOP website](https://flop.finance/) supplies the [wordmark](https://flop.finance/assets/flop-lockup-reverse.svg) in `public/flop.svg` and [chip](https://flop.finance/assets/flop-chip-favicon.svg) in `app/icon.svg`. Creator avatars are X profile images.
+
+## public/launch.webp
+
+The page banner was generated with the built-in Imagegen tool, then encoded as WebP. The original prompt follows.
+
+Use case: illustration-story
+Asset type: pixel art panorama, decorative full bleed website header background. Ultra-wide landscape, 3:1 aspect ratio. Generate only the background artwork.
+Create a striking retro 16-bit video game pixel illustration of a single white and turquoise rocket blasting into a very deep midnight navy blue outer space. Its tip points diagonally up and RIGHT at 45 degrees. Beautiful iconic chunky white spaceship, thick dark navy outlines, bright turquoise fins and nosecone, big round shiny cyan glass porthole with white highlight, cool blue shadows and pixel detail. Luminous white hot exhaust with blazing cyan and rich blue pixel trail streams down and left into stylized billowing stair-stepped pixel clouds along the bottom of the image. The scene is playful yet premium, with tiny scattered bright aqua and white four-point pixel stars, a few short diagonal blue shooting star streaks, distant small blue ringed planet toward the right of the rocket, and layered low stylized pixel clouds in beautiful shades of indigo and cobalt blue touched by cyan light. Glossy, clean and iconic, like an expertly drawn 16-bit arcade title screen. Crisp square pixels; include hand-tuned detail. Consistent visible pixel grid scale, like 600 x 200 logical pixels, no grid lines.
+CRITICAL PLACEMENT: The rocket is the hero. It's entirely within the RIGHT third, centered at x=74%, y=46%. Size the actual ship (excluding exhaust) about 51% of the total canvas HEIGHT. Top of its nose well within the frame. All interesting objects to the right. Left 50 percent is mostly empty very dark inky navy #080f22 sky with a sparse scattering of tiny stars and nothing prominent, for overlaid text later. Clouds across the bottom edge, much lower and darker on the left. No mountains or land. Navy sky fills the frame. Strict color palette: deep ink navy, blues, turquoise, cyan and white. NO orange, no yellow, no purple. No text, no logos, no letters, no UI, no borders, no mockup, no watermark.
