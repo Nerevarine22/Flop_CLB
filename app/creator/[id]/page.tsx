@@ -16,7 +16,6 @@ import { fmt, profile, type Publication } from "@/lib/leaderboard";
 import Avatar from "@/app/avatar";
 import { Trophy } from "@/app/rank";
 import { XLogo } from "@/app/controls";
-import { PinButton } from "@/app/my-rank";
 import History from "./history";
 import "./profile.css";
 
@@ -89,16 +88,10 @@ export default async function Creator({
   ];
   return (
     <main className="wrap profile">
-      <div className="profile-tools">
-        <Link
-          className="return"
-          href={typeof back === "string" && back.startsWith("/?") ? back : "/"}
-        >
-          <ArrowLeft size={17} />
-          Leaderboard
-        </Link>
-        <PinButton id={id} />
-      </div>
+      <Link className="return" href={typeof back === "string" && back.startsWith("/?") ? back : "/"}>
+        <ArrowLeft size={17} />
+        Leaderboard
+      </Link>
       <section className="panel bio">
         <div className="creator">
           <Avatar src={c.avatarUrl} handle={c.handle} size={56} />

@@ -34,15 +34,7 @@ function usePin() {
   return useSyncExternalStore(subscribe, readPin, () => null);
 }
 
-export function PinButton({
-  id,
-  compact = false,
-  handle,
-}: {
-  id: string;
-  compact?: boolean;
-  handle?: string;
-}) {
+function PinButton({ id, handle }: { id: string; handle?: string }) {
   const pinned = usePin() === id;
   const [failed, setFailed] = useState(false);
   const label = pinned ? "Unpin rank" : "Pin my rank";
@@ -67,7 +59,6 @@ export function PinButton({
         onClick={toggle}
       >
         {pinned ? <PinOff size={16} /> : <Pin size={16} />}
-        {!compact && (pinned ? "Pinned" : "Pin my rank")}
       </button>
       {failed && <small role="alert">Storage is disabled on this browser.</small>}
     </>
@@ -124,7 +115,7 @@ function Result({
         </span>
         <ChevronRight size={16} />
       </Link>
-      <PinButton id={c.id} handle={c.handle} compact />
+      <PinButton id={c.id} handle={c.handle} />
     </div>
   );
 }
@@ -142,7 +133,7 @@ export function PinnedRank({ back, through }: Props) {
       ) : (
         <div className="rank-result">
           <span>{rows ? "Pinned creator is no longer ranked." : "Couldn’t load your rank."}</span>
-          <PinButton id={id} compact />
+          <PinButton id={id} />
         </div>
       )}
     </aside>

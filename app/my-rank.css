@@ -7,16 +7,11 @@
 }
 .pin-rank {
   display: inline-flex;
-  gap: 7px;
   align-items: center;
   justify-content: center;
   min-width: 40px;
   min-height: 40px;
-  padding: 0 12px;
   border-radius: 10px;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 13px;
 }
 .pin-rank[aria-pressed="true"] { background: #123c3c; color: #62e9bc; border-color: #256356; }
 .pin-rank:hover, .button.find-rank:hover { border-color: var(--cyan); color: #fff; }
@@ -41,7 +36,6 @@
 .rank-result > a { padding: 12px 0; flex: 1; }
 .rank-result > a:hover { color: var(--cyan); }
 .rank-result + .rank-result { border-top: 1px solid var(--line); }
-.rank-result .pin-rank { padding: 0; }
 .rank-result small, .rank-numbers b { color: var(--cyan); font: 700 14px var(--mono); }
 .rank-result small { text-transform: uppercase; font-size: 11px; letter-spacing: .07em; }
 .rank-numbers { margin-left: auto; flex: none; gap: 20px; }
