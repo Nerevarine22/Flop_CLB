@@ -131,11 +131,11 @@ export default function ActivityDashboard({ snapshot }: { snapshot: ActivitySnap
 function PostMix({ totals }: { totals: ReturnType<typeof periodStats>["totals"] }) {
   const slices = [
     { name: "Originals", amount: totals.originals, color: "var(--cyan)", offset: 0 },
-    { name: "Quote posts", amount: totals.quotePosts, color: "#9b8aff", offset: totals.originals },
+    { name: "Quote posts", amount: totals.quotePosts, color: "#9388cf", offset: totals.originals },
     {
       name: "Articles",
       amount: totals.articles,
-      color: "#ffc35c",
+      color: "#d8af6c",
       offset: totals.originals + totals.quotePosts,
     },
   ];
@@ -146,7 +146,7 @@ function PostMix({ totals }: { totals: ReturnType<typeof periodStats>["totals"] 
       <div className="mix-inner">
         <div className="ring">
           <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="#1e304d" strokeWidth="13" />
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--edge)" strokeWidth="13" />
             {slices.map(({ amount, offset, color }) => {
               const pct = (100 * amount) / total;
               const gap = amount === total ? 0 : Math.min(0.64, pct * 0.22);

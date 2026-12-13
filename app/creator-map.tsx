@@ -37,7 +37,7 @@ function Sparkline({ series, rank }: { series: number[]; rank: number }) {
     <svg className="map-line" viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".35" />
+          <stop stopColor="currentColor" stopOpacity=".16" />
           <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
         </linearGradient>
       </defs>
@@ -48,7 +48,7 @@ function Sparkline({ series, rank }: { series: number[]; rank: number }) {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="1.35"
+        strokeWidth="1.25"
         vectorEffect="non-scaling-stroke"
       />
     </svg>

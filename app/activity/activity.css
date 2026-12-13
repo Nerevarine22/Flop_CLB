@@ -1,5 +1,5 @@
 .activity {
-  padding: 36px 0 56px;
+  padding: 26px 0 48px;
   font-variant-numeric: tabular-nums;
 }
 .activity-header,
@@ -24,14 +24,14 @@
   gap: 12px;
 }
 .activity-heading h1 {
-  font-size: clamp(34px, 4vw, 46px);
-  line-height: 1.07;
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.25;
 }
 .activity-dates {
   font-size: 13px;
-  color: #a6b8d3;
+  color: var(--muted);
   gap: 8px;
-  margin-top: 13px;
+  margin-top: 8px;
 }
 .activity-dates .dot {
   margin: 0 1px 0 12px;
@@ -52,45 +52,49 @@
 }
 .period-picker,
 .chart-mode {
-  border-radius: 11px;
+  border-radius: var(--radius);
   padding: 4px;
   gap: 3px;
-  background: var(--panel);
-  border: 1px solid #23324e;
+  background: var(--bg);
+  border: 1px solid var(--edge);
 }
 .period-picker button {
   font-weight: 600;
   font-size: 13px;
-  color: #a9bad4;
+  color: var(--body);
   padding: 0 17px;
   height: 34px;
-  border-radius: 7px;
+  border-radius: 3px;
 }
 .period-picker button[aria-pressed="true"] {
-  background: var(--cyan);
-  color: #051124;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .metric-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  margin: 26px 0 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 22px 0 14px;
+  gap: 10px;
+  background: none;
+  border: none;
+  overflow: visible;
 }
 .metric-strip button {
   position: relative;
   text-align: left;
-  padding: 21px 23px;
-}
-.metric-strip button + button {
-  border-left: 1px solid var(--line);
+  padding: 17px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 .metric-strip button[aria-pressed="true"] {
-  background: linear-gradient(140deg, #0d364e, #102139);
-  box-shadow: inset 0 -3px var(--cyan);
+  background: #101c2e;
+  border-color: var(--accent);
 }
 .metric-strip button span {
-  font-size: 14px;
-  font-weight: 530;
-  color: #b3c3dc;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--body);
   gap: 8px;
   white-space: nowrap;
 }
@@ -102,35 +106,35 @@
 .ring strong {
   display: block;
   margin-top: 9px;
-  font: 700 clamp(25px, 2.8vw, 34px)/1.1 var(--heading);
-  letter-spacing: -0.042em;
+  font: 400 clamp(20px, 1.8vw, 24px)/1.2 var(--mono);
+  letter-spacing: -0.025em;
 }
 .activity-graphs {
   display: grid;
   grid-template-columns: minmax(0, 2.3fr) minmax(305px, 1fr);
-  gap: 18px;
+  gap: 14px;
 }
 .trend-panel,
 .post-mix {
-  padding: 23px 26px;
+  padding: 20px;
 }
 .activity h2 {
-  font-size: 22px;
-  letter-spacing: -0.035em;
+  font-size: 17px;
+  letter-spacing: -0.02em;
 }
 .chart-mode {
   padding: 3px;
   gap: 2px;
-  background: #091126;
-  border-radius: 9px;
+  background: var(--bg);
+  border-radius: var(--radius);
 }
 .chart-mode button {
   width: 33px;
   height: 27px;
-  border-radius: 5px;
+  border-radius: 3px;
 }
 .chart-mode button[aria-pressed="true"] {
-  background: #14374f;
+  background: var(--tint);
   color: var(--cyan);
 }
 .view-mode button {
@@ -146,12 +150,12 @@
   gap: 10px;
   min-height: 220px;
   margin: 16px 0;
-  background: radial-gradient(ellipse, #0c3349, transparent 70%);
+  background: var(--bg);
   font-size: 13px;
-  color: #b4c7df;
+  color: var(--body);
 }
 .first-reading strong {
-  font: 700 44px/1 var(--heading);
+  font: 400 34px/1 var(--mono);
   color: var(--cyan);
 }
 .trend-note {
@@ -164,13 +168,13 @@
   height: 193px;
   margin: 34px 9px 34px 43px;
   font-size: 12px;
-  color: #98adca;
+  color: var(--muted);
   user-select: none;
 }
 .grid-line {
   position: absolute;
   width: 100%;
-  border-top: 1px dashed #263650;
+  border-top: 1px dashed var(--edge);
 }
 .grid-line span {
   position: absolute;
@@ -193,7 +197,7 @@
 .trend-guide {
   position: absolute;
   inset-block: 0;
-  border-left: 1px dashed #72e5f8a6;
+  border-left: 1px dashed #51b8daab;
 }
 .trend-point {
   position: absolute;
@@ -201,19 +205,19 @@
   background: var(--cyan);
   width: 10px;
   height: 10px;
-  border: 2px solid #0c1930;
+  border: 2px solid var(--panel);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #32dbf226;
+  box-shadow: 0 0 0 4px #3eacd229;
 }
 .trend-tip {
   position: absolute;
   translate: -50% -50%;
   width: 120px;
   padding: 9px 8px;
-  border-radius: 10px;
-  border: 1px solid #31516c;
-  background: #101f39f7;
-  color: #c5d4eb;
+  border-radius: var(--radius);
+  border: 1px solid var(--tint-edge);
+  background: #101729fa;
+  color: var(--body);
   box-shadow: 0 5px 20px #02071060;
   text-align: center;
 }
@@ -280,7 +284,7 @@
 }
 .post-mix li {
   font-size: 13px;
-  color: #c5d3e6;
+  color: var(--body);
   gap: 9px;
 }
 .post-mix i {
@@ -290,8 +294,9 @@
 }
 .post-mix li strong {
   margin-left: auto;
-  color: white;
-  font-weight: 620;
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 400;
 }
 .post-mix li span {
   min-width: 47px;
@@ -299,7 +304,8 @@
   color: var(--muted);
 }
 .day-panel {
-  margin-top: 18px;
+  background: var(--bg);
+  margin-top: 14px;
 }
 .day-panel .activity-section-head {
   padding: 18px 26px;
@@ -310,7 +316,7 @@
   font-size: 12px;
 }
 .day-panel thead {
-  font-size: 11px;
+  font-size: 12px;
 }
 .day-panel th:first-child {
   text-align: left;
@@ -330,14 +336,14 @@
   font-size: 14px;
 }
 .day-row th {
-  font-weight: 550;
+  font-weight: 480;
 }
 .day-row th i {
   width: 6px;
   height: 6px;
   display: inline-block;
   border-radius: 50%;
-  background: #3ce5ae;
+  background: var(--positive);
   margin-left: 8px;
   vertical-align: middle;
 }
@@ -352,12 +358,13 @@
 .day-row.open,
 .day-details,
 .day-row:hover {
-  background: #111f38;
+  background: var(--hover);
 }
 .day-row.open svg {
   rotate: 180deg;
 }
 .day-details td {
+  font-family: inherit;
   padding: 18px 26px;
   text-align: left;
 }
@@ -369,11 +376,11 @@
 .day-details dt,
 .day-details p {
   font-size: 12px;
-  color: #a6bad6;
+  color: var(--body);
 }
 .day-details dd {
   margin-top: 4px;
-  font-weight: 650;
+  font-weight: 400;
 }
 .day-details p {
   margin-top: 14px;
@@ -393,8 +400,8 @@
 .day-pager button {
   width: 32px;
   height: 32px;
-  border: 1px solid #273856;
-  border-radius: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
   color: white;
 }
 .day-pager button:disabled {
@@ -410,7 +417,7 @@
     color: var(--cyan);
   }
   .metric-strip button:not([aria-pressed="true"]):hover {
-    background: #11223d;
+    background: var(--hover);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -434,14 +441,14 @@
 
 @media (max-width: 1000px) {
   .metric-strip button {
-    padding: 18px 14px;
+    padding: 16px 10px;
   }
   .metric-strip button span {
     font-size: 13px;
     gap: 6px;
   }
   .metric-strip button strong {
-    font-size: clamp(21px, 2.9vw, 28px);
+    font-size: clamp(17px, 2.1vw, 21px);
   }
   .activity-graphs {
     grid-template-columns: minmax(0, 2fr) 265px;
@@ -455,7 +462,6 @@
     padding-left: 18px;
   }
   .day-panel thead th {
-    letter-spacing: 0.035em;
     font-size: 10px;
   }
   .day-panel thead th:last-child {
@@ -485,9 +491,9 @@
   .activity-header {
     align-items: flex-start;
   }
-  .activity h2 {
-    font-size: 20px;
-  }
+  .metric-strip { gap: 6px; }
+  .activity h2 { font-size: 16px; }
+  .day-panel td { font-size: 12px; }
   .activity-dates {
     font-size: 12px;
     gap: 6px;
@@ -563,7 +569,7 @@
     display: block;
   }
   .activity-heading h1 {
-    font-size: 32px;
+    font-size: 21px;
   }
   .activity-heading {
     gap: 6px;
@@ -586,7 +592,7 @@
     padding-inline: 0;
   }
   .metric-strip {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     margin: 12px 0;
   }
   .metric-strip button {
@@ -596,10 +602,6 @@
   }
   .metric-strip button:nth-child(n + 4) {
     grid-column: span 3;
-    border-top: 1px solid var(--line);
-  }
-  .metric-strip button:nth-child(4) {
-    border-left: none;
   }
   .metric-strip button span {
     justify-content: center;
@@ -607,16 +609,14 @@
     font-size: 12px;
   }
   .metric-strip button strong {
-    font-size: 22px;
+    font-size: 18px;
     margin-top: 6px;
   }
   .trend-panel,
   .post-mix {
     padding: 16px;
   }
-  .activity h2 {
-    font-size: 18px;
-  }
+  .activity h2 { font-size: 15px; }
   .chart-mode button {
     width: 30px;
     height: 25px;
@@ -679,8 +679,13 @@
   .day-panel thead th:nth-child(4) {
     width: 15%;
   }
+  /* Keep the two hidden columns in an expanded eight-column row at zero width. */
+  .day-panel thead th:nth-child(5) {
+    width: 22%;
+    text-transform: capitalize;
+  }
   .day-panel thead th:last-child {
-    width: 32px;
+    width: 9%;
   }
   .day-panel td,
   .day-panel th {
@@ -741,21 +746,19 @@
 }
 @media (max-width: 370px) {
   .activity-heading h1 {
-    font-size: 29px;
+    font-size: 20px;
   }
   .activity-dates {
     font-size: 10px;
     gap: 4px;
     flex-wrap: wrap;
   }
-  .activity h2 {
-    font-size: 16px;
-  }
+  .activity h2 { font-size: 14px; }
   .metric-strip button span {
     font-size: 10px;
   }
   .metric-strip button strong {
-    font-size: 19px;
+    font-size: 16px;
   }
   .mix-inner {
     gap: 10px;
@@ -780,11 +783,11 @@
   .day-panel thead th {
     font-size: 9px;
   }
-  .day-row {
+  .day-row, .day-panel td {
     font-size: 11px;
   }
-  .day-panel thead th:last-child {
-    width: 24px;
+  .day-panel thead th:nth-child(5) {
+    width: 25%;
   }
   .day-row button {
     width: 16px;

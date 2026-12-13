@@ -1,9 +1,14 @@
 .board .toolbar { gap: 12px; flex-wrap: wrap; }
 .board .last-update { margin-left: auto; }
 .button.find-rank, .pin-rank {
-  background: #0c293e;
+  background: var(--tint);
   color: var(--cyan);
-  border: 1px solid #21536a;
+  border: 1px solid var(--tint-edge);
+}
+.button.find-rank {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
 }
 .pin-rank {
   display: inline-flex;
@@ -11,16 +16,17 @@
   justify-content: center;
   min-width: 40px;
   min-height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
-.pin-rank[aria-pressed="true"] { background: #123c3c; color: #62e9bc; border-color: #256356; }
-.pin-rank:hover, .button.find-rank:hover { border-color: var(--cyan); color: #fff; }
+.pin-rank[aria-pressed="true"] { background: #182f2c; color: var(--positive); border-color: #2f5344; }
+.pin-rank:hover { border-color: var(--cyan); color: #fff; }
+.button.find-rank:hover { background: #65c3e1; color: var(--accent-ink); }
 .rank-dialog input {
   width: 100%;
   margin: 18px 0 10px;
   background: var(--bg);
-  border: 1px solid #31486a;
-  border-radius: 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
   padding: 12px;
   font-size: 16px;
 }
@@ -39,12 +45,12 @@
 .rank-result small, .rank-numbers b { color: var(--cyan); font: 700 14px var(--mono); }
 .rank-result small { text-transform: uppercase; font-size: 11px; letter-spacing: .07em; }
 .rank-numbers { margin-left: auto; flex: none; gap: 20px; }
-.rank-numbers span { color: #bdcbe1; font-size: 13px; }
+.rank-numbers span { color: var(--body); font-size: 13px; }
 .rank-dialog .rank-numbers { flex-direction: column; align-items: end; gap: 1px; }
 .pinned-rank {
-  background: linear-gradient(100deg,#0d2c43,#0e1c35);
-  border: 1px solid #20536d;
-  border-radius: 13px;
+  background: #101a2d;
+  border: 1px solid var(--tint-edge);
+  border-radius: var(--radius);
   padding: 0 18px;
   margin-bottom: 12px;
 }

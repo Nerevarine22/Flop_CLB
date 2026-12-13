@@ -70,10 +70,10 @@ export default async function Creator({
   const others = posts.filter((post) => post.id !== best?.id);
   const components = d
     ? [
-        { label: "Reach", value: d.reach, color: "#32dbf2" },
-        { label: "Engagement", value: d.engagement, color: "#4a93ff" },
-        { label: "Smart audience", value: d.audience, color: "#ad98ff" },
-        { label: "Efficiency", value: d.efficiency, color: "#36e3b0" },
+        { label: "Reach", value: d.reach, color: "var(--cyan)" },
+        { label: "Engagement", value: d.engagement, color: "#628eca" },
+        { label: "Smart audience", value: d.audience, color: "#9b8ace" },
+        { label: "Efficiency", value: d.efficiency, color: "var(--positive)" },
       ]
     : [];
   const stats = [

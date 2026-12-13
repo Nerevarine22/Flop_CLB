@@ -145,7 +145,7 @@ export default function Trend({
               <defs>
                 <linearGradient id="trend-ink" x1="0" y1="0" x2="0" y2="1">
                   <stop stopColor="var(--cyan)" stopOpacity={bars ? 1 : 0.36} />
-                  <stop offset="1" stopColor="#04b6e8" stopOpacity={bars ? 0.38 : 0.015} />
+                  <stop offset="1" stopColor="var(--accent)" stopOpacity={bars ? 0.38 : 0.015} />
                 </linearGradient>
               </defs>
               {bars ? (

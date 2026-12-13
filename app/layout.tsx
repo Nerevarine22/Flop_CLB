@@ -5,7 +5,7 @@ import { ArrowUpRight, CircleHelp } from "lucide-react";
 import { PopUp, XLogo } from "./controls";
 import SiteNav from "./site-nav";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
+import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-mono/latin-700.css";
 import "./globals.css";
 
