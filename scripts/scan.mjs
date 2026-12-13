@@ -3,6 +3,7 @@ import { openStore, batchFor, transaction } from "./storage.mjs";
 import { epoch, credits, request, search, searchById } from "./providers.mjs";
 import { queries, normalize } from "./filter.mjs";
 import { refreshMetrics } from "./metrics.mjs";
+import { upsertAuthor, upsertPost } from "./queries.mjs";
 
 const db = openStore();
 const verify = process.argv.includes("--verify");
@@ -11,17 +12,8 @@ const reserve = 12000;
 const once = process.argv.includes("--initial");
 const max = once ? 210000 : 6000;
 const usage = db.prepare("INSERT INTO usage VALUES (?, ?, ?)");
-const saveAuthor = db.prepare(`INSERT INTO authors(id, handle, name, followers, observed, avatarUrl)
-  VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET handle=excluded.handle, name=excluded.name,
-  avatarUrl=coalesce(excluded.avatarUrl,authors.avatarUrl),
-  followers=COALESCE(excluded.followers,authors.followers), observed=excluded.observed`);
-const savePost = db.prepare(`INSERT INTO posts
-  (id,authorId,published,body,kind,quoteOf,reason,views,likes,reposts,quotes,replies,observed)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-    views=coalesce(excluded.views,views), likes=coalesce(excluded.likes,likes),
-    reposts=coalesce(excluded.reposts,reposts), quotes=coalesce(excluded.quotes,quotes),
-    replies=coalesce(excluded.replies,replies), observed=excluded.observed,
-    body=CASE WHEN length(excluded.body)>length(body) THEN excluded.body ELSE body END`);
+const saveAuthor = db.prepare(upsertAuthor);
+const savePost = db.prepare(upsertPost);
 const saveOfficial = db.prepare("INSERT OR REPLACE INTO official VALUES(?,?,?,?)");
 const saveJob = db.prepare(`UPDATE jobs SET pages=pages+1, received=received+?,
     accepted=accepted+?, cursor=?, done=?,issue=? WHERE id=?`);

@@ -38,7 +38,7 @@ async function publicData(request, env, ctx) {
   return response;
 }
 
-export default {
+const worker = {
   async fetch(request, env, ctx) {
     try {
       return await publicData(request, env, ctx);
@@ -47,3 +47,4 @@ export default {
     }
   },
 };
+export default worker;

@@ -1,4 +1,4 @@
-import { setTimeout as wait } from "node:timers/promises";
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const epoch = () => Math.floor(Date.now() / 1000);
 export const start = Date.parse("2026-08-18T00:00:00Z") / 1000;
@@ -10,14 +10,14 @@ const api = {
   score: ["https://twitterscore.io/api/v1", "TWITTERSCORE_API_KEY"],
 };
 
-export async function request(service, path, params = {}) {
+export async function request(service, path, params = {}, keys = process.env, attempts = 4) {
   const [base, env] = api[service];
-  const key = process.env[env]?.trim();
+  const key = keys[env]?.trim();
   if (!key) throw new Error("Missing " + env);
   const url = new URL(base + path);
   if (url.origin !== new URL(base).origin) throw new Error("Unexpected host");
   url.search = new URLSearchParams(params).toString();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < attempts; i++) {
     const res = await fetch(url, {
       headers: { "X-API-Key": key, Accept: "application/json", "User-Agent": "FLOP-Leaderboard/1.0" },
       redirect: "error",
@@ -28,7 +28,7 @@ export async function request(service, path, params = {}) {
     if (service === "score" && code === "account_not_found") return null;
     if (res?.ok && body && body.success !== false && body.status !== "error" && !body.error) return body;
     const retryable = !res || res.status >= 500 || res.status === 429;
-    if (i === 3 || !retryable || code === "quota_exceeded") {
+    if (i + 1 === attempts || !retryable || code === "quota_exceeded") {
       const known = [
         "quota_exceeded",
         "api_key_invalid",
@@ -42,8 +42,8 @@ export async function request(service, path, params = {}) {
   }
 }
 
-export function search(query, from, until, cursor = "") {
-  return request("x", "/twitter/tweet/advanced_search", {
+export function search(query, from, until, cursor = "", load = request) {
+  return load("x", "/twitter/tweet/advanced_search", {
     query: query + " -filter:replies -filter:nativeretweets since_time:" + from + " until_time:" + until,
     queryType: "Latest",
     cursor,
@@ -68,15 +68,15 @@ export function searchById(query, since, until, cursor) {
   });
 }
 
-export async function credits() {
-  const account = await request("x", "/oapi/my/info");
+export async function credits(load = request) {
+  const account = await load("x", "/oapi/my/info");
   const remaining = Number(account.recharge_credits);
   if (!Number.isFinite(remaining)) throw new Error("Missing credit balance");
   return remaining;
 }
 
-export async function limits() {
-  const { rates } = await request("score", "/limits");
+export async function limits(load = request) {
+  const { rates } = await load("score", "/limits");
   const [monthly, rate] = rates;
   if (monthly.period !== "month" || !Number.isSafeInteger(monthly.remaining) || !rate.total)
     throw new Error("Invalid quota response");
