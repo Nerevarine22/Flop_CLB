@@ -1,4 +1,4 @@
-import { postsSQL } from "./projection.mjs";
+import { historySQL, postsSQL } from "./projection.mjs";
 
 const headers = {
   "Content-Type": "application/json; charset=utf-8",
@@ -8,7 +8,7 @@ const headers = {
 
 async function publicData(request, env, ctx) {
   const url = new URL(request.url);
-  const creator = /^\/v1\/creators\/([1-9]\d{0,19})\/posts$/.exec(url.pathname);
+  const creator = /^\/v1\/creators\/([1-9]\d{0,19})\/(posts|history)$/.exec(url.pathname);
   const activity = url.pathname === "/v1/activity";
   if (request.method !== "GET" || url.search || (url.pathname !== "/v1/board" && !creator && !activity))
     return new Response("Not found", { status: 404 });
@@ -22,8 +22,10 @@ async function publicData(request, env, ctx) {
     if (!snapshot) throw new Error("No activity snapshot");
     response = new Response(snapshot.payload, { headers });
   } else if (creator) {
-    const { results } = await db.prepare(postsSQL).bind(creator[1]).all();
-    if (!results.length) return new Response("Not found", { status: 404 });
+    const history = creator[2] === "history";
+    const { results } = await db.prepare(history ? historySQL : postsSQL).bind(creator[1]).all();
+    if (!history && !results.length) return new Response("Not found", { status: 404 });
+    if (history) results.reverse();
     response = Response.json(results, { headers });
   } else {
     const { results } = await db

@@ -522,7 +522,6 @@ form input {
   width: fit-content;
   gap: 8px;
   color: #adc0dd;
-  margin-bottom: 22px;
 }
 .bio {
   background: linear-gradient(130deg, #0e1832 55%, #0f2841);
@@ -542,10 +541,9 @@ form input {
   white-space: nowrap;
 }
 .profile dl {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 20px 12px;
   margin-top: 24px;
   border-top: 1px solid #283754;
   padding-top: 22px;
@@ -873,8 +871,7 @@ article p svg {
     padding-top: 20px;
   }
   .profile dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 18px 10px;
   }
   .bio,
@@ -897,9 +894,6 @@ article p svg {
   }
   .profile dd {
     font-size: 17px;
-  }
-  .profile dl div:last-child {
-    grid-column: span 2;
   }
   article p {
     gap: 10px;

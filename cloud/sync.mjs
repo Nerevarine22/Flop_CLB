@@ -14,7 +14,7 @@ import {
   saveSmart,
   scoreInterval,
 } from "../scripts/refresh.mjs";
-import { publishSQL } from "./projection.mjs";
+import { archiveDay, publishSQL } from "./projection.mjs";
 
 const reserve = 12000;
 const budget = 6000;
@@ -302,6 +302,7 @@ export async function tick(
         issue,
         state.batch,
       ),
+      ...(await archiveDay(db, state.batch)),
       ...publishSQL.map((sql) => q(sql)),
       q(
         `UPDATE collector SET phase='idle',wake=(SELECT created+? FROM batches WHERE id=?),

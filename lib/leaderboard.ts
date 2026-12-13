@@ -1,4 +1,5 @@
-import { creatorScore } from "./score.mjs";
+import { rankCreators, scoreBreakdown } from "./score.mjs";
+import { bestPost, progress, timeline, type Reading } from "./insights";
 import type { ActivitySnapshot } from "./activity";
 import { topCreators } from "./mosaic";
 
@@ -21,7 +22,7 @@ type Creator = Metrics & {
   posts: number;
 };
 
-type Publication = Metrics & {
+export type Publication = Metrics & {
   id: string;
   body: string;
   published: number;
@@ -44,19 +45,32 @@ export const activity = () => read<ActivitySnapshot>("/v1/activity");
 
 async function ranked() {
   const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board");
-  const all = rows
-    .map((c) => ({ ...c, score: creatorScore(c) }))
-    .sort(
-      (a, b) =>
-        (b.score ?? -1) - (a.score ?? -1) ||
-        (b.views ?? -1) - (a.views ?? -1) ||
-        a.handle.localeCompare(b.handle),
-    )
-    .map((c, i) => ({ ...c, rank: c.score === null ? null : i + 1 }));
-  return { all, through };
+  return { all: rankCreators(rows), through };
 }
 
-export async function leaderboard(search: string, requestedPage: number, minPosts = 0, minViews = 0) {
+export async function findRanks(query: string, pinnedId: string) {
+  const { all } = await ranked();
+  const matches = pinnedId
+    ? all.filter((c) => c.id === pinnedId)
+    : all
+        .filter((c) => c.handle.toLowerCase().startsWith(query))
+        .sort(
+          (a, b) =>
+            Number(b.handle.toLowerCase() === query) - Number(a.handle.toLowerCase() === query),
+        );
+  return matches
+    .slice(0, 5)
+    .map(({ id, handle, avatarUrl, rank, score }) => ({ id, handle, avatarUrl, rank, score }));
+}
+
+export type RankResult = Awaited<ReturnType<typeof findRanks>>[number];
+
+export async function leaderboard(
+  search: string,
+  requestedPage: number,
+  minPosts = 0,
+  minViews = 0,
+) {
   const { all, through } = await ranked();
   const query = search.replace(/^@/, "").toLowerCase();
   const matches = all.filter(
@@ -85,11 +99,22 @@ export async function leaderboard(search: string, requestedPage: number, minPost
 
 export async function profile(id: string) {
   if (!/^[1-9]\d{0,19}$/.test(id)) return null;
-  const { all } = await ranked();
+  const { all, through } = await ranked();
   const creator = all.find((c) => c.id === id);
   if (!creator) return null;
-  const posts = await read<Publication[]>("/v1/creators/" + id + "/posts");
-  return { creator, posts };
+  const [posts, archive] = await Promise.all([
+    read<Publication[]>("/v1/creators/" + id + "/posts"),
+    read<Reading[]>("/v1/creators/" + id + "/history").catch(() => null),
+  ]);
+  return {
+    creator,
+    posts,
+    best: bestPost(posts),
+    through,
+    ...progress(creator, all),
+    breakdown: scoreBreakdown(creator),
+    history: archive && timeline(archive, creator, through),
+  };
 }
 
 const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });

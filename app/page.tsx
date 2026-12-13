@@ -15,6 +15,7 @@ import Avatar from "./avatar";
 import Rank from "./rank";
 import CreatorMap from "./creator-map";
 import ActionRow from "./action-row";
+import { FindRank, PinnedRank } from "./my-rank";
 
 type Query = Promise<{ q?: string; page?: string; views?: string; posts?: string }>;
 const amount = (s?: string) => (s && /^\d{1,13}$/.test(s) ? Number(s) : 0);
@@ -69,6 +70,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
       <CreatorMap map={data.mosaic} back={href(page)} />
       <div className="toolbar">
         <Tools query={q} posts={minPosts} views={minViews} />
+        <FindRank back={href(page)} through={through} />
         <PopUp
           title="Data updates"
           buttonClass="last-update"
@@ -103,6 +105,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
           </p>
         </PopUp>
       </div>
+      <PinnedRank back={href(page)} through={through} />
       <section className="panel">
         <table aria-label="Creator rankings on X">
           <thead>

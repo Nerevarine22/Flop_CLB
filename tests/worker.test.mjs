@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tick } from "../cloud/sync.mjs";
-import { schemaSQL, publishSQL } from "../cloud/projection.mjs";
+import { archiveDay, historySQL, schemaSQL, publishSQL } from "../cloud/projection.mjs";
 import { openStore, transaction } from "../scripts/storage.mjs";
 import { day, epoch, request } from "../scripts/providers.mjs";
 import { metricsQuery, smartQuery, smartAllowance } from "../scripts/refresh.mjs";
@@ -60,8 +60,31 @@ function fixture(t) {
   };
   const row = (sql) => db.prepare(sql).get();
   const status = () => row("SELECT * FROM collector");
-  return { db, row, status, run: (load) => tick({ DB }, load), now };
+  return { db, DB, row, status, run: (load) => tick({ DB }, load), now };
 }
+
+test("rollover archives only the last published ranking, including ties and exact X IDs", async (t) => {
+  const { db, DB } = fixture(t);
+  const last = "1264138602159669248";
+  const creator = { views: 400, likes: 1, quotes: 0, reposts: 0, posts: 1 };
+  const snapshot = [
+    { ...creator, id: last, handle: "z" },
+    { ...creator, id: "2", handle: "a" },
+    { ...creator, id: "3", handle: "noStats", views: null },
+  ];
+  db.exec(`UPDATE board_state SET through=86400;
+           INSERT INTO batches VALUES(2,5000,86400,0,null)`);
+  db.prepare("INSERT INTO board_snapshot VALUES(0,?)").run(JSON.stringify(snapshot));
+  assert.deepEqual(await archiveDay(DB, 2), []);
+  db.exec("UPDATE batches SET until=90000 WHERE id=2");
+  DB.batch(await archiveDay(DB, 2));
+  DB.batch(await archiveDay(DB, 2));
+  assert.equal(db.prepare("SELECT count(*) AS n FROM creator_history").get().n, 2);
+  const rows = db.prepare(historySQL).all(last);
+  assert.equal(rows[0].day, 0);
+  assert.equal(rows[0].rank, 2);
+  assert.equal(rows[0].score, 182.8);
+});
 
 function seed(db, id, published, observed, checked = observed, smart = 4) {
   db.prepare(

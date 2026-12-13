@@ -9,6 +9,14 @@ CREATE TABLE IF NOT EXISTS collector (
 );
 INSERT OR IGNORE INTO collector(id) VALUES(1);
 
+CREATE TABLE IF NOT EXISTS creator_history (
+  creator TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  rank INTEGER NOT NULL,
+  score REAL NOT NULL,
+  PRIMARY KEY (creator, day)
+) WITHOUT ROWID;
+
 -- Each cycle selects candidates once. Subsequent cron invocations only read
 -- the remaining IDs from this row, even if the Worker is restarted.
 CREATE TABLE IF NOT EXISTS refresh_runs (
