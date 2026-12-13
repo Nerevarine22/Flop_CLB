@@ -20,7 +20,9 @@ export async function request(service, path, params = {}, keys = process.env, at
   for (let i = 0; i < attempts; i++) {
     const res = await fetch(url, {
       headers: { "X-API-Key": key, Accept: "application/json", "User-Agent": "FLOP-Leaderboard/1.0" },
-      redirect: "error",
+      // Workers accepts manual redirects across compatibility dates. Reject 3xx
+      // below without forwarding the API key to a redirect destination.
+      redirect: "manual",
       signal: AbortSignal.timeout(30000),
     }).catch(() => null);
     const body = await res?.json().catch(() => null);

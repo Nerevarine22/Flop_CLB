@@ -4,8 +4,22 @@ import { readFileSync } from "node:fs";
 import { tick } from "../cloud/sync.mjs";
 import { schemaSQL, publishSQL } from "../cloud/projection.mjs";
 import { openStore, transaction } from "../scripts/storage.mjs";
-import { epoch } from "../scripts/providers.mjs";
+import { epoch, request } from "../scripts/providers.mjs";
 import { projectId } from "../scripts/filter.mjs";
+
+test("provider calls reject redirects without forwarding credentials", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.redirect("https://example.org/redirect", 302),
+  );
+  await assert.rejects(
+    request("x", "/oapi/my/info", {}, { TWITTERAPI_IO_KEY: "test-only" }, 1),
+    /x 302/,
+  );
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url.origin, "https://api.twitterapi.io");
+  assert.equal(options.redirect, "manual");
+});
 
 function fixture(t) {
   const db = openStore(":memory:");
