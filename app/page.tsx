@@ -95,11 +95,20 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
               : "First scan in progress."}{" "}
             Scans run every four hours. X may return partial results.
           </p>
+          <h3>Post metrics</h3>
+          <p>
+            Each scan revisits up to 200 posts. We check recent posts more often and rotate through older
+            ones. Views and interactions reflect the latest available counts.
+          </p>
           <h3>Smart followers</h3>
           <p>
             {fmt(checked)} of {fmt(total)} creators checked.{" "}
             {checked < total ? "Scores are preliminary while checks continue." : ""} {fmt(unavailable)}{" "}
             unavailable. Creators without a count receive no audience bonus.
+          </p>
+          <p>
+            We recheck active creators weekly and others every two weeks, subject to TwitterScore
+            availability.
           </p>
         </PopUp>
       </div>

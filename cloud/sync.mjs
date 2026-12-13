@@ -3,6 +3,11 @@ import { queries, normalize } from "../scripts/filter.mjs";
 import { upsertAuthor, upsertPost } from "../scripts/queries.mjs";
 import {
   metricsQuery,
+  scanInterval as interval,
+  metricsPerCycle,
+  metricsPerRequest,
+  smartPerCycle,
+  smartAllowance,
   metricUpdates,
   smartCount,
   smartQuery,
@@ -11,7 +16,6 @@ import {
 } from "../scripts/refresh.mjs";
 import { publishSQL } from "./projection.mjs";
 
-const interval = 4 * 3600;
 const reserve = 12000;
 const budget = 6000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -25,6 +29,7 @@ async function begin(db, q, now) {
   const until = Math.min(now, through + day);
   await db.batch([
     q("INSERT INTO batches(id,since,until,created) VALUES(?,?,?,?)", id, since, until, now),
+    q("INSERT INTO refresh_runs(batch) VALUES(?)", id),
     ...Object.keys(queries).map((type) =>
       q("INSERT INTO jobs(batch,type,since,until) VALUES(?,?,?,?)", id, type, since, until),
     ),
@@ -157,45 +162,91 @@ async function scan(db, q, state, load) {
   await q("UPDATE collector SET wake=0 WHERE id=1").run();
 }
 
+// A cycle freezes its two short queues in D1. Only the current chunk is paid
+// for, and a retry uses the same IDs until both counters and queue commit.
 async function refresh(db, q, state, load) {
-  const { results } = await q(...metricsQuery(epoch())).all();
-  let spent = 0;
-  let statements = [];
-  if (results.length && state.spent + 300 <= budget && (await credits(load)) >= reserve + 300) {
-    const updates = await metricUpdates(results, epoch(), load);
-    spent = updates.cost;
-    statements = updates.statements.map((args) => q(...args));
+  const progress = await q("SELECT pending FROM refresh_runs WHERE batch=?", state.batch).first();
+  const pending =
+    progress.pending === null
+      ? (await q(...metricsQuery(epoch(), metricsPerCycle)).all()).results
+      : JSON.parse(progress.pending);
+  let updates;
+  let issue = null;
+  let attempted = 0;
+  if (pending.length) {
+    try {
+      const available = Math.min(budget - state.spent, (await credits(load)) - reserve);
+      const count = Math.min(pending.length, metricsPerRequest, Math.floor(available / 15));
+      if (count > 0) {
+        updates = await metricUpdates(pending.slice(0, count), epoch(), load);
+        attempted = count;
+      } else issue = "Metrics credit reserve";
+    } catch (error) {
+      issue = "Metrics: " + issueFor(error);
+    }
   }
+  const rest = pending.slice(attempted);
+  const more = !issue && rest.length > 0 && state.spent + updates.cost + 15 <= budget;
   await db.batch([
-    ...statements,
-    q("UPDATE collector SET phase='smart',spent=spent+?,wake=0 WHERE id=1", spent),
+    ...(updates?.statements ?? []).map((args) => q(...args)),
+    q(
+      `UPDATE refresh_runs SET pending=?,attempts=attempts+?,matched=matched+?,issue=? WHERE batch=?`,
+      JSON.stringify(more ? rest : []),
+      attempted,
+      updates?.matched ?? 0,
+      issue,
+      state.batch,
+    ),
+    q(
+      "UPDATE collector SET phase=?,spent=spent+?,wake=0 WHERE id=1",
+      more ? "metrics" : "smart",
+      updates?.cost ?? 0,
+    ),
   ]);
 }
 
-// Missing or exhausted TwitterScore must not hold back the X watermark.
 async function enrich(db, q, state, load) {
-  const { results } = await q(smartQuery, epoch() - 7 * day, Math.min(8, 40 - state.checked)).all();
-  if (!results.length) return null;
-  const quota = await limits(load);
-  const delay = scoreInterval(quota);
-  const allowance = quota.remaining - 40;
-  let checked = 0,
-    stale = 0;
+  const progress = await q(
+    "SELECT smartPending,smartDelay FROM refresh_runs WHERE batch=?",
+    state.batch,
+  ).first();
+  let queue, delay;
+  if (progress.smartPending === null) {
+    const { results } = await q(...smartQuery(epoch(), smartPerCycle)).all();
+    if (!results.length) return null;
+    const quota = await limits(load);
+    const count = smartAllowance(quota, epoch());
+    if (!count) return "TwitterScore reserve";
+    queue = results.slice(0, count);
+    delay = scoreInterval(quota);
+    await q(
+      "UPDATE refresh_runs SET smartPending=?,smartDelay=? WHERE batch=?",
+      JSON.stringify(queue),
+      delay,
+      state.batch,
+    ).run();
+  } else {
+    queue = JSON.parse(progress.smartPending);
+    delay = progress.smartDelay;
+  }
   const deadline = epoch() + 24;
-  for (const author of results) {
-    if (author.smartChecked !== null && ++stale > 4) return null;
-    if (checked >= allowance) return "TwitterScore reserve";
-    if (epoch() >= deadline) return "continue";
+  for (let i = 0; i < 8 && queue.length && epoch() < deadline; i++) {
+    const author = queue[0];
     await wait(delay);
     const count = await smartCount(author.id, load);
+    queue.shift();
     await db.batch([
       q(saveSmart, count, epoch(), author.id),
+      q(
+        `UPDATE refresh_runs SET smartPending=?,smartRepeats=smartRepeats+? WHERE batch=?`,
+        JSON.stringify(queue),
+        Number(author.smartChecked !== null),
+        state.batch,
+      ),
       q("UPDATE collector SET checked=checked+1 WHERE id=1"),
     ]);
-    checked++;
   }
-  if (stale >= 4 || checked < 8 || state.checked + checked >= 40) return null;
-  return "continue";
+  return queue.length ? "continue" : null;
 }
 
 function issueFor(error) {
@@ -246,13 +297,18 @@ export async function tick(
     }
     await db.batch([
       q("UPDATE batches SET finished=? WHERE id=?", epoch(), state.batch),
+      q(
+        "UPDATE refresh_runs SET smartPending='[]',issue=coalesce(?,issue) WHERE batch=?",
+        issue,
+        state.batch,
+      ),
       ...publishSQL.map((sql) => q(sql)),
       q(
         `UPDATE collector SET phase='idle',wake=(SELECT created+? FROM batches WHERE id=?),
-         issue=? WHERE id=1`,
+         issue=(SELECT issue FROM refresh_runs WHERE batch=?) WHERE id=1`,
         interval,
         state.batch,
-        issue,
+        state.batch,
       ),
     ]);
   } catch (error) {

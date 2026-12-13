@@ -203,7 +203,7 @@ async function run() {
   const pending = db.prepare("SELECT count(*) n FROM jobs WHERE batch=? AND done=0").get(batch.id).n;
   if (pending) throw new Error(pending + " jobs pending. Check credits and scan issues.");
   db.prepare("UPDATE batches SET finished=? WHERE id=?").run(epoch(), batch.id);
-  if (spent + 300 <= budget) spent += await refreshMetrics(db);
+  if (spent + 15 <= budget) spent += await refreshMetrics(db, request, budget - spent);
 }
 
 const acquired = db

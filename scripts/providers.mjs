@@ -82,5 +82,10 @@ export async function limits(load = request) {
   const [monthly, rate] = rates;
   if (monthly.period !== "month" || !Number.isSafeInteger(monthly.remaining) || !rate.total)
     throw new Error("Invalid quota response");
-  return { remaining: monthly.remaining, requests: rate.total, period: rate.period };
+  const stamp = monthly.reset_time_at;
+  const resetAt =
+    typeof stamp === "string"
+      ? Math.floor(Date.parse(/Z$|[+-]\d\d:\d\d$/.test(stamp) ? stamp : stamp + "Z") / 1000)
+      : null;
+  return { remaining: monthly.remaining, resetAt, requests: rate.total, period: rate.period };
 }

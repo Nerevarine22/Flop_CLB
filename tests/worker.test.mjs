@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { tick } from "../cloud/sync.mjs";
 import { schemaSQL, publishSQL } from "../cloud/projection.mjs";
 import { openStore, transaction } from "../scripts/storage.mjs";
-import { epoch, request } from "../scripts/providers.mjs";
+import { day, epoch, request } from "../scripts/providers.mjs";
+import { metricsQuery, smartQuery, smartAllowance } from "../scripts/refresh.mjs";
 import { projectId } from "../scripts/filter.mjs";
 
 test("provider calls reject redirects without forwarding credentials", async (t) => {
@@ -61,6 +62,153 @@ function fixture(t) {
   const status = () => row("SELECT * FROM collector");
   return { db, row, status, run: (load) => tick({ DB }, load), now };
 }
+
+function seed(db, id, published, observed, checked = observed, smart = 4) {
+  db.prepare(
+    "INSERT INTO authors(id,handle,observed,smartFollowers,smartChecked) VALUES(?,?,?,?,?)",
+  ).run(id, "u" + id, observed, smart, checked);
+  db.prepare(
+    `INSERT INTO posts(id,authorId,published,body,kind,reason,views,likes,reposts,quotes,replies,observed)
+    VALUES(?,?,?,'','original','mention',30,4,2,1,3,?)`,
+  ).run(id, id, published, observed);
+}
+
+test("a full metrics queue keeps a share of each age group, skipping recent checks", (t) => {
+  const { db, now } = fixture(t);
+  for (const [i, days] of [0.8, 2.5, 5, 20, 90].entries()) {
+    for (let j = 0; j < 100; j++) {
+      const at = now - days * day;
+      seed(db, String((i + 1) * 10000 + j), at, at);
+    }
+  }
+  seed(db, "90000", now - 45 * day, now - 100);
+  seed(db, "983993370048630785", now - 90 * day, now - 90 * day);
+  const [sql, ...args] = metricsQuery(now, 300);
+  const queue = db.prepare(sql).all(...args);
+  assert.equal(queue.length, 200);
+  assert.deepEqual(
+    ["1", "2", "3", "4", "5", "9"].map((k) => queue.filter((p) => p.id.startsWith(k)).length),
+    [60, 40, 50, 20, 30, 0],
+  );
+});
+
+test("smart followers refresh weekly for active or missing accounts and fortnightly for other authors", (t) => {
+  const { db, now } = fixture(t);
+  const old = now - 30 * day;
+  seed(db, "1", now - day, now, now - 8 * day);
+  seed(db, "2", old, now, now - 8 * day);
+  seed(db, "3", old, now, now - 15 * day);
+  seed(db, "4", old, now, now - 8 * day, null);
+  seed(db, "5", old, now, null, null);
+  seed(db, "6", now - day, now, now - 6 * day);
+  const [sql, ...args] = smartQuery(now, 40);
+  assert.deepEqual(
+    db
+      .prepare(sql)
+      .all(...args)
+      .map((a) => a.id)
+      .sort(),
+    ["1", "3", "4", "5"],
+  );
+  assert.equal(smartAllowance({ remaining: 40 }, now), 0);
+  assert.equal(smartAllowance({ remaining: 10000, resetAt: now + 30 * day }, now), 40);
+  assert.equal(smartAllowance({ remaining: 100, resetAt: now + day }, now), 9);
+});
+
+test("multi-page refresh commits once per group and republishes metrics, author data and scores", async (t) => {
+  const { db, run, status, row, now } = fixture(t);
+  for (let i = 1; i <= 45; i++)
+    seed(db, String(i), now - 3 * 3600, now - 3 * 3600, i <= 11 ? now - 8 * day : now);
+  const groups = [],
+    scored = [];
+  let quotaCalls = 0;
+  const load = async (service, path, params) => {
+    if (path === "/oapi/my/info") return { recharge_credits: 30000 };
+    if (path === "/limits") {
+      quotaCalls++;
+      return {
+        rates: [
+          { period: "month", remaining: 1000 },
+          { period: "second", total: 1000 },
+        ],
+      };
+    }
+    if (service === "score") {
+      scored.push(params.twitter_id);
+      return { success: true, twitter_id: params.twitter_id, smart_followers_count: 9 };
+    }
+    if (path === "/twitter/tweets") {
+      const ids = params.tweet_ids.split(",");
+      groups.push(ids);
+      return {
+        tweets: ids
+          .filter((id) => id !== "45")
+          .map((id) => ({
+            id,
+            author: { id, followers: 700 },
+            viewCount: 99,
+            likeCount: 11,
+            retweetCount: 5,
+            replyCount: 12,
+            quoteCount: 7,
+          })),
+      };
+    }
+    return { tweets: [], has_next_page: false };
+  };
+  for (let i = 0; i < 12; i++) {
+    await run(load);
+    if (status().phase === "idle") break;
+  }
+  assert.equal(status().phase, "idle");
+  assert.equal(status().checked, 11);
+  assert.equal(quotaCalls, 1);
+  assert.equal(new Set(scored).size, 11);
+  assert.deepEqual(
+    groups.map((g) => g.length),
+    [20, 20, 5],
+  );
+  assert.equal(new Set(groups.flat()).size, 45);
+  assert.equal(row("SELECT matched FROM refresh_runs").matched, 44);
+  assert.equal(row("SELECT smartRepeats FROM refresh_runs").smartRepeats, 11);
+  assert.equal(row("SELECT views FROM posts WHERE id='45'").views, 30);
+  const updated = row("SELECT * FROM posts WHERE id='1'");
+  assert.deepEqual(
+    [updated.views, updated.likes, updated.reposts, updated.quotes, updated.replies],
+    [99, 11, 5, 7, 12],
+  );
+  const author = JSON.parse(row("SELECT payload FROM board_snapshot").payload).find((a) => a.id === "1");
+  assert.deepEqual([author.smartFollowers, author.followers, author.views], [9, 700, 99]);
+  assert.equal(row("SELECT views FROM view_samples").views, 44 * 99 + 30);
+});
+
+test("optional refresh outages keep previous readings and allow a new board to publish", async (t) => {
+  const { db, run, status, row, now } = fixture(t);
+  seed(db, "10", now - 3 * 3600, now - 3 * 3600, now - 10 * day);
+  const load = async (service, path) => {
+    if (path === "/oapi/my/info") return { recharge_credits: 50000 };
+    if (path === "/twitter/tweets") throw new Error("x 503");
+    if (service === "score" && path === "/limits")
+      return {
+        rates: [
+          { period: "month", remaining: 45 },
+          { period: "second", total: 100 },
+        ],
+      };
+    if (service === "score") return null;
+    return { tweets: [], has_next_page: false };
+  };
+  for (let i = 0; i < 8; i++) {
+    await run(load);
+    if (status().phase === "idle") break;
+  }
+  assert.equal(status().issue, "Metrics: x 503");
+  assert.equal(status().phase, "idle");
+  assert.ok(row("SELECT through FROM board_state").through >= now);
+  assert.equal(row("SELECT refreshed FROM posts").refreshed, null);
+  const author = JSON.parse(row("SELECT payload FROM board_snapshot").payload)[0];
+  assert.deepEqual([author.smartFollowers, author.views], [4, 30]);
+});
 
 test("D1 publishes a complete scan, excludes the founder and sleeps for four hours", async (t) => {
   const { row, status, run, now } = fixture(t);
