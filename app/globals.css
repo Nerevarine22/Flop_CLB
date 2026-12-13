@@ -259,7 +259,9 @@ thead th {
 tbody tr {
   height: 72px;
   border-top: 1px solid var(--line);
-  position: relative;
+}
+.action-row {
+  cursor: pointer;
 }
 tbody td {
   font-weight: 500;
@@ -407,19 +409,11 @@ form input:focus {
   border-color: #28cce6;
   box-shadow: 0 0 0 3px #32dbf217;
 }
-tbody .creator::after,
 article a::after {
   content: "";
   position: absolute;
   inset: 0;
   cursor: pointer;
-}
-tbody .creator:focus-visible::after {
-  outline: 2px solid var(--cyan);
-  outline-offset: -3px;
-}
-tbody .creator:focus-visible {
-  outline: none;
 }
 @media (hover: hover) {
   nav a:hover,

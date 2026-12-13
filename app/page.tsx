@@ -14,6 +14,7 @@ import { PopUp, Tools } from "./controls";
 import Avatar from "./avatar";
 import Rank from "./rank";
 import CreatorMap from "./creator-map";
+import ActionRow from "./action-row";
 
 type Query = Promise<{ q?: string; page?: string; views?: string; posts?: string }>;
 const amount = (s?: string) => (s && /^\d{1,13}$/.test(s) ? Number(s) : 0);
@@ -128,7 +129,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
           </thead>
           <tbody key={[q, page, minPosts, minViews].join(":")}>
             {rows.map((c, i) => (
-              <tr key={c.id} style={{ animationDelay: Math.min(i, 6) * 22 + "ms" }}>
+              <ActionRow key={c.id} style={{ animationDelay: Math.min(i, 6) * 22 + "ms" }}>
                 <td className="rank">
                   <Rank rank={c.rank} />
                 </td>
@@ -158,7 +159,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
                     <ChevronRight size={16} />
                   </span>
                 </td>
-              </tr>
+              </ActionRow>
             ))}
           </tbody>
         </table>

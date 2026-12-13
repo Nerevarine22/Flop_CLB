@@ -2,6 +2,7 @@ import { useState, Fragment } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ActivityDay } from "@/lib/activity";
 import { fmt, label, signed, utc } from "./format";
+import ActionRow from "../action-row";
 
 const size = 10;
 function time(seconds: number) {
@@ -53,7 +54,7 @@ export default function DailyTable({ days, partial }: { days: ActivityDay[]; par
             const delta = d.change ? signed(d.change.delta) : "—";
             return (
               <Fragment key={d.day}>
-                <tr className={"day-row" + (open ? " open" : "")}>
+                <ActionRow className={"day-row" + (open ? " open" : "")}>
                   <th scope="row">
                     {label(d.day, crossYear)}
                     {d.day === last && partial && <i aria-label="Partial day" />}
@@ -73,7 +74,7 @@ export default function DailyTable({ days, partial }: { days: ActivityDay[]; par
                       <ChevronDown size={16} />
                     </button>
                   </td>
-                </tr>
+                </ActionRow>
                 {open && (
                   <tr className="day-details">
                     <td colSpan={8}>

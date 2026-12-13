@@ -349,16 +349,6 @@
   height: 32px;
   width: 24px;
 }
-.day-row button::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-}
-.day-row button:focus-visible::after {
-  outline: 1px solid var(--cyan);
-  outline-offset: -2px;
-}
 .day-row.open,
 .day-details,
 .day-row:hover {
