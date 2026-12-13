@@ -7,7 +7,8 @@ export const totalsSQL = `
     CASE WHEN count(views) = count(*) THEN sum(views) END views,
     CASE WHEN count(likes) = count(*) THEN sum(likes) END likes,
     CASE WHEN count(reposts) = count(*) THEN sum(reposts) END reposts,
-    CASE WHEN count(quotes) = count(*) THEN sum(quotes) END quotes
+    CASE WHEN count(quotes) = count(*) THEN sum(quotes) END quotes,
+    json_group_array(json_array(p.published/86400,p.views)) reach
   FROM authors a JOIN ranked_posts p ON a.id=p.authorId
   GROUP BY a.id`;
 
@@ -25,7 +26,8 @@ export const publishSQL = [
    SELECT part, json_group_array(json_object(
     'id',id,'handle',handle,'name',name,'avatarUrl',avatarUrl,
     'followers',followers,'smartFollowers',smartFollowers,'smartChecked',smartChecked,
-    'posts',posts,'views',views,'likes',likes,'reposts',reposts,'quotes',quotes))
+    'posts',posts,'views',views,'likes',likes,'reposts',reposts,'quotes',quotes,
+    'reach',json(reach)))
    FROM (SELECT (row_number() OVER (ORDER BY id)-1)/200 AS part, * FROM (${totalsSQL}))
    GROUP BY part`,
   "INSERT OR REPLACE INTO board_state SELECT 1,max(until) FROM batches WHERE finished IS NOT NULL",

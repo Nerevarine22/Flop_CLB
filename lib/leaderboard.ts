@@ -1,5 +1,6 @@
 import { creatorScore } from "./score.mjs";
 import type { ActivitySnapshot } from "./activity";
+import { topCreators } from "./mosaic";
 
 type Metrics = {
   views: number | null;
@@ -9,6 +10,7 @@ type Metrics = {
 };
 
 type Creator = Metrics & {
+  reach?: [number, number | null][];
   id: string;
   handle: string;
   avatarUrl: string | null;
@@ -66,6 +68,7 @@ export async function leaderboard(search: string, requestedPage: number, minPost
   const pages = Math.max(1, Math.ceil(matches.length / 20));
   const page = Math.min(pages, Math.max(1, requestedPage || 1));
   return {
+    mosaic: topCreators(all, through),
     rows: matches.slice((page - 1) * 20, page * 20),
     page,
     pages,

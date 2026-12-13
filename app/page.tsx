@@ -12,7 +12,8 @@ import {
 import { leaderboard, fmt } from "@/lib/leaderboard";
 import { PopUp, Tools } from "./controls";
 import Avatar from "./avatar";
-import Rank, { Trophy } from "./rank";
+import Rank from "./rank";
+import CreatorMap from "./creator-map";
 
 type Query = Promise<{ q?: string; page?: string; views?: string; posts?: string }>;
 const amount = (s?: string) => (s && /^\d{1,13}$/.test(s) ? Number(s) : 0);
@@ -47,35 +48,24 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
 
   return (
     <main className="wrap board">
-      <section className="hero">
-        <div className="hero-art" aria-hidden="true" />
-        <div className="sparkles" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
+      <div className="board-heading">
+        <h1>Creator Leaderboard</h1>
+        <div className="summary">
+          <span>
+            <Users />
+            {fmt(total)} <small>Creators</small>
+          </span>
+          <span>
+            <FileText />
+            {fmt(posts)} <small>Posts</small>
+          </span>
+          <span title={fmt(views) + " views"}>
+            <Eye />
+            {compact.format(views)} <small>Views</small>
+          </span>
         </div>
-        <div className="hero-content">
-          <div className="overline">
-            <Trophy /> All time <span /> Since Aug 18, 2026
-          </div>
-          <h1>Creator Leaderboard</h1>
-          <div className="summary">
-            <span>
-              <Users />
-              {fmt(total)} <small>Creators</small>
-            </span>
-            <span>
-              <FileText />
-              {fmt(posts)} <small>Posts</small>
-            </span>
-            <span title={fmt(views) + " views"}>
-              <Eye />
-              {compact.format(views)} <small>Views</small>
-            </span>
-          </div>
-        </div>
-      </section>
+      </div>
+      <CreatorMap map={data.mosaic} back={href(page)} />
       <div className="toolbar">
         <Tools query={q} posts={minPosts} views={minViews} />
         <PopUp

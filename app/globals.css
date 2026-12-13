@@ -64,9 +64,6 @@ input {
 .creator,
 .toolbar,
 .tools,
-.overline,
-.summary,
-.summary > span,
 .search,
 .last-update,
 .score-value,
@@ -156,76 +153,12 @@ article p span {
 .board {
   padding: 28px 0;
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 18px;
-  background: #070f23;
-  border: 1px solid #223757;
-}
-.hero-art,
-.sparkles {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.hero-art {
-  background: url(/launch.webp) right 48% / auto 126% no-repeat;
-  mask-image: linear-gradient(90deg, transparent 9%, #000 35%);
-}
-.hero-content {
-  padding: 52px 48px 63px;
-  background: linear-gradient(90deg, #0c1d3e99, transparent 60%);
-}
-.overline {
-  font: 700 12px/1.4 var(--mono);
-  color: var(--cyan);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  gap: 10px;
-}
-.overline .cup {
-  width: 21px;
-  height: 21px;
-}
-.overline span {
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-}
 h1,
 h2,
 h3 {
   font-family: var(--heading);
   font-weight: 700;
   letter-spacing: -0.045em;
-}
-.hero h1 {
-  font-size: clamp(38px, 4.3vw, 56px);
-  line-height: 1.1;
-  margin: 13px 0 28px;
-}
-.summary > span {
-  gap: 7px;
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 1.2;
-}
-.summary svg {
-  color: var(--cyan);
-  width: 19px;
-  margin-right: 4px;
-}
-.summary small {
-  font-weight: 450;
-  font-size: 14px;
-  color: #b3c4df;
-}
-.summary > span + span {
-  border-left: 1px solid #344362;
-  padding-left: 21px;
-  margin-left: 21px;
 }
 .toolbar {
   gap: 18px;
@@ -677,56 +610,6 @@ article p span {
 article p svg {
   width: 15px;
 }
-.sparkles i {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  background: #9df4ff;
-  clip-path: polygon(
-    40% 0,
-    60% 0,
-    60% 40%,
-    100% 40%,
-    100% 60%,
-    60% 60%,
-    60% 100%,
-    40% 100%,
-    40% 60%,
-    0 60%,
-    0 40%,
-    40% 40%
-  );
-}
-.sparkles i:nth-child(1) {
-  left: 44%;
-  top: 15%;
-}
-.sparkles i:nth-child(2) {
-  left: 59%;
-  top: 58%;
-  animation-delay: -1s;
-}
-.sparkles i:nth-child(3) {
-  left: 92%;
-  top: 24%;
-  animation-delay: -1.8s;
-}
-.sparkles i:nth-child(4) {
-  left: 25%;
-  top: 87%;
-  animation-delay: -0.6s;
-}
-@keyframes shine {
-  0%,
-  100% {
-    opacity: 0.22;
-    transform: scale(0.6);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
 @keyframes reveal {
   from {
     opacity: 0;
@@ -769,9 +652,6 @@ article p svg {
   .transition {
     animation: reveal 0.32s cubic-bezier(0.18, 0.72, 0.32, 1);
   }
-  .sparkles i {
-    animation: shine 3.2s steps(5, end) infinite;
-  }
   dialog[open] {
     animation: pop 0.18s ease-out;
   }
@@ -791,22 +671,6 @@ article p svg {
   }
 }
 @media (max-width: 1080px) {
-  .hero-content {
-    padding: 48px 36px 58px;
-  }
-  .hero-art {
-    background-size: auto 115%;
-  }
-  .summary > span + span {
-    margin-left: 15px;
-    padding-left: 15px;
-  }
-  .summary > span {
-    font-size: 16px;
-  }
-  .summary small {
-    font-size: 13px;
-  }
   .meter {
     width: 54px;
   }
@@ -827,23 +691,6 @@ article p svg {
   }
 }
 @media (max-width: 930px) {
-  .hero-content {
-    padding: 39px 26px 50px;
-  }
-  .hero-art {
-    background-size: auto 110%;
-  }
-  .summary > span + span {
-    margin-left: 11px;
-    padding-left: 11px;
-  }
-  .summary > span {
-    gap: 4px;
-    font-size: 15px;
-  }
-  .summary svg {
-    width: 16px;
-  }
   .meter {
     display: none;
   }
@@ -870,28 +717,6 @@ article p svg {
 @media (max-width: 780px) {
   .wrap {
     width: calc(100% - 36px);
-  }
-  .hero-content {
-    padding: 32px 24px 44px;
-  }
-  .hero-art {
-    background-size: auto 105%;
-    mask-image: linear-gradient(90deg, transparent 34%, #000 70%);
-  }
-  .hero h1 {
-    font-size: clamp(30px, 5vw, 38px);
-  }
-  .summary svg {
-    display: none;
-  }
-  .summary > span {
-    font-size: 14px;
-  }
-  .summary small {
-    font-size: 12px;
-  }
-  .overline {
-    font-size: 11px;
   }
   .wide {
     display: none;
@@ -962,57 +787,6 @@ article p svg {
   .help svg {
     width: 20px;
     height: 20px;
-  }
-  .hero {
-    border-radius: 14px;
-  }
-  .hero-content {
-    padding: 24px 20px 28px;
-    background: linear-gradient(90deg, #0c1d3e91, transparent 78%);
-  }
-  .hero h1 {
-    width: min-content;
-    line-height: 1.03;
-    font-size: clamp(30px, 7.8vw, 39px);
-    margin: 17px 0 26px;
-  }
-  .hero-art {
-    background-size: auto 87%;
-    background-position: right -58px top -8px;
-    mask-image:
-      linear-gradient(90deg, transparent 32%, #000 63%), linear-gradient(black 52%, transparent 86%);
-    mask-composite: intersect;
-  }
-  .overline {
-    gap: 7px;
-    font-size: 10px;
-    letter-spacing: 0.05em;
-  }
-  .overline .cup {
-    width: 17px;
-    height: 17px;
-  }
-  .summary {
-    justify-content: space-between;
-  }
-  .summary > span,
-  .summary > span + span {
-    flex: 1;
-    margin: 0;
-    padding: 0;
-    justify-content: center;
-    gap: 5px;
-    font-size: 15px;
-  }
-  .summary > span:first-child {
-    justify-content: flex-start;
-    flex: 0.93;
-  }
-  .summary > span:last-child {
-    justify-content: flex-end;
-  }
-  .summary small {
-    font-size: 12px;
   }
   .toolbar {
     margin: 16px 0 12px;
@@ -1137,9 +911,6 @@ article p svg {
     gap: 10px;
     font-size: 12px;
   }
-  .sparkles i:nth-child(1) {
-    display: none;
-  }
 }
 @media (max-width: 520px) {
   .wrap {
@@ -1147,10 +918,6 @@ article p svg {
   }
   .board {
     padding-top: 14px;
-  }
-  .hero-art {
-    background-size: auto 69%;
-    background-position: right -38px top 5px;
   }
   .tools {
     flex-basis: 100%;
@@ -1165,28 +932,6 @@ article p svg {
   .last-update {
     margin: 0 0 0 4px;
     gap: 7px;
-  }
-  .summary > span,
-  .summary > span + span {
-    flex-direction: column;
-    align-items: center;
-    font-size: 16px;
-  }
-  .summary > span:first-child {
-    align-items: flex-start;
-    flex: 0.9;
-  }
-  .summary > span:last-child {
-    align-items: flex-end;
-  }
-  .summary small {
-    color: #aabbd6;
-  }
-  .hero h1 {
-    margin-bottom: 22px;
-  }
-  .hero-content {
-    padding: 20px;
   }
   .creator .avatar:not(.bio .avatar) {
     width: 34px !important;
@@ -1224,16 +969,6 @@ article p svg {
   }
 }
 @media (max-width: 370px) {
-  .hero-art {
-    background-position: right -29px top 14px;
-    background-size: auto 58%;
-  }
-  .hero-content {
-    padding: 16px;
-  }
-  .hero h1 {
-    font-size: 26px;
-  }
   .score {
     padding-right: 10px;
   }

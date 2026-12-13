@@ -35,6 +35,24 @@ function fixture(t) {
   return { db, add, publish };
 }
 
+test("the board publishes compact reach series in the same snapshot as the totals", (t) => {
+  const { db, add, publish } = fixture(t);
+  add("1", "a", start, "original", 500);
+  add("2", "a", start + day, "quote", 333);
+  add("3", "983993370048630785", start, "article", 999);
+  publish(start + 2 * day);
+  const rows = JSON.parse(db.prepare("SELECT payload FROM board_snapshot").get().payload);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(
+    rows[0].reach.sort((a, b) => a[0] - b[0]),
+    [
+      [start / day, 500],
+      [start / day + 1, 333],
+    ],
+  );
+  assert.equal(rows[0].views, 833);
+});
+
 test("daily activity counts first posts once, excludes the founder and deduplicates across days", (t) => {
   const { add, publish } = fixture(t);
   add("1", "a", start);
