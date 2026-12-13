@@ -1,3 +1,5 @@
+import { activityPublishSQL, activitySchemaSQL } from "./activity.mjs";
+
 // Only publish the counters and profile fields used by the app.
 // Keep the SQL for the cloud projection and the SQLite verification in sync.
 export const totalsSQL = `
@@ -10,6 +12,7 @@ export const totalsSQL = `
   GROUP BY a.id`;
 
 export const schemaSQL = `
+  ${activitySchemaSQL}
   CREATE TABLE IF NOT EXISTS board_snapshot (part INTEGER PRIMARY KEY, payload TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS board_state (id INTEGER PRIMARY KEY CHECK(id=1), through INTEGER);
 `;
@@ -26,6 +29,7 @@ export const publishSQL = [
    FROM (SELECT (row_number() OVER (ORDER BY id)-1)/200 AS part, * FROM (${totalsSQL}))
    GROUP BY part`,
   "INSERT OR REPLACE INTO board_state SELECT 1,max(until) FROM batches WHERE finished IS NOT NULL",
+  ...activityPublishSQL,
 ];
 
 export const postsSQL = `SELECT id, published, kind, substr(body,1,500) body, views, likes, reposts, quotes

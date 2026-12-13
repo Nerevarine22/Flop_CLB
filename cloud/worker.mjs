@@ -9,14 +9,19 @@ const headers = {
 async function publicData(request, env, ctx) {
   const url = new URL(request.url);
   const creator = /^\/v1\/creators\/([1-9]\d{0,19})\/posts$/.exec(url.pathname);
-  if (request.method !== "GET" || url.search || (url.pathname !== "/v1/board" && !creator))
+  const activity = url.pathname === "/v1/activity";
+  if (request.method !== "GET" || url.search || (url.pathname !== "/v1/board" && !creator && !activity))
     return new Response("Not found", { status: 404 });
   const cache = caches.default;
   const hit = await cache.match(request);
   if (hit) return hit;
   const db = env.DB;
   let response;
-  if (creator) {
+  if (activity) {
+    const snapshot = await db.prepare("SELECT payload FROM activity_snapshot WHERE id=1").first();
+    if (!snapshot) throw new Error("No activity snapshot");
+    response = new Response(snapshot.payload, { headers });
+  } else if (creator) {
     const { results } = await db.prepare(postsSQL).bind(creator[1]).all();
     if (!results.length) return new Response("Not found", { status: 404 });
     response = Response.json(results, { headers });

@@ -100,6 +100,35 @@ article p span {
 .actions {
   gap: 28px;
 }
+.site-nav {
+  margin: 0 auto 0 28px;
+  align-self: stretch;
+  gap: 26px;
+}
+.site-nav a, .site-nav a[aria-current] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  position: relative;
+  font-weight: 600;
+  font-size: 14px;
+  color: #aabbda;
+  background: none;
+}
+.site-nav a[aria-current], .site-nav a:hover {
+  color: var(--cyan);
+}
+.site-nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--cyan);
+  box-shadow: 0 -2px 14px #32dbf25e;
+}
 .help,
 .button {
   font-size: 14px;
@@ -1227,4 +1256,16 @@ article p svg {
   .pagination nav > span {
     gap: 3px;
   }
+}
+@media (min-width: 701px) and (max-width: 860px) {
+  .site-nav { margin-left: 10px; gap: 16px; }
+  .actions { gap: 16px; }
+  .actions .help span { display: none; }
+}
+@media (max-width: 700px) {
+  .topbar-content { flex-wrap: wrap; height: auto; }
+  .site-nav { order: 3; margin: 0; flex-basis: 100%; height: 41px; gap: 0; }
+  .site-nav a, .site-nav a[aria-current] { flex: 1; justify-content: center; font-size: 13px; gap: 7px; }
+  .site-nav svg { width: 16px; }
+  .actions .help span { display: none; }
 }

@@ -1,4 +1,5 @@
 import { creatorScore } from "./score.mjs";
+import type { ActivitySnapshot } from "./activity";
 
 type Metrics = {
   views: number | null;
@@ -36,6 +37,8 @@ async function read<T>(path: string): Promise<T> {
   if (!res.ok) throw new Error("Leaderboard service unavailable (" + res.status + ")");
   return res.json();
 }
+
+export const activity = () => read<ActivitySnapshot>("/v1/activity");
 
 async function ranked() {
   const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board");

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CircleHelp } from "lucide-react";
 import { PopUp, XLogo } from "./controls";
+import SiteNav from "./site-nav";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/space-mono/latin-700.css";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link className="logo" href="/" aria-label="FLOP leaderboard">
               <Image src="/flop.svg" width={150} height={75} alt="FLOP" />
             </Link>
+            <SiteNav />
             <div className="actions">
               <PopUp
                 title="How it works"
