@@ -17,6 +17,14 @@ CREATE TABLE IF NOT EXISTS creator_history (
   PRIMARY KEY (creator, day)
 ) WITHOUT ROWID;
 
+CREATE TABLE IF NOT EXISTS history_queue (
+  day INTEGER NOT NULL,
+  part INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  scored INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, part)
+) WITHOUT ROWID;
+
 -- Each cycle selects candidates once. Subsequent cron invocations only read
 -- the remaining IDs from this row, even if the Worker is restarted.
 CREATE TABLE IF NOT EXISTS refresh_runs (

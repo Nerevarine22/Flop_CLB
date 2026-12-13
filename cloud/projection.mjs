@@ -1,5 +1,5 @@
 import { activityPublishSQL, activitySchemaSQL } from "./activity.mjs";
-import { rankCreators } from "../lib/score.mjs";
+import { creatorScore } from "../lib/score.mjs";
 
 // Only publish the counters and profile fields used by the app.
 // Keep the SQL for the cloud projection and the SQLite verification in sync.
@@ -43,21 +43,40 @@ export const historySQL = `SELECT day,rank,score FROM creator_history
 
 // Today's point is always the live board. At UTC rollover, preserve the last
 // published board before replacing it, in the same transaction as publication.
-export async function archiveDay(db, batch) {
-  const { results } = await db.prepare(`
-    SELECT (s.through-1)/86400 AS day, p.payload
-    FROM batches b JOIN board_state s ON s.id=1 CROSS JOIN board_snapshot p
-    WHERE b.id=? AND (s.through-1)/86400 < (b.until-1)/86400
-    ORDER BY p.part`).bind(batch).all();
-  if (!results.length) return [];
-  const ranked = rankCreators(results.flatMap((row) => JSON.parse(row.payload)));
-  const samples = ranked.filter((c) => c.rank !== null).map((c) => [c.id, c.rank, c.score]);
-  const statements = [];
-  for (let i = 0; i < samples.length; i += 500) {
-    statements.push(db.prepare(`
-      INSERT OR IGNORE INTO creator_history(creator,day,rank,score)
-      SELECT value->>0, ?, value->>1, value->>2 FROM json_each(?)
-    `).bind(results[0].day, JSON.stringify(samples.slice(i, i + 500))));
+export const queueHistorySQL = `
+  INSERT OR IGNORE INTO history_queue(day,part,payload)
+  SELECT (s.through-1)/86400, p.part, p.payload
+  FROM batches b JOIN board_state s ON s.id=1 CROSS JOIN board_snapshot p
+  WHERE b.id=? AND (s.through-1)/86400 < (b.until-1)/86400`;
+
+// Keep the scanner's CPU budget independent of leaderboard size. Each idle
+// tick scores one published part (<=200 creators), then D1 sorts the full day.
+export async function archiveStep(db) {
+  const chunk = await db.prepare(`
+    SELECT day,part,payload,
+      (SELECT count(*) FROM history_queue b WHERE b.day=q.day AND b.scored=0) AS remaining
+    FROM history_queue q WHERE scored=0 ORDER BY day,part LIMIT 1`).first();
+  if (!chunk) return;
+  const scores = JSON.parse(chunk.payload).map((c) => [
+    c.id, creatorScore(c), c.views,
+    // The en-US collation used by rankCreators puts '_' before digits and letters.
+    c.handle.toLowerCase().replaceAll("_", "!"),
+  ]);
+  const statements = [
+    db.prepare("UPDATE history_queue SET payload=?,scored=1 WHERE day=? AND part=? AND scored=0")
+      .bind(JSON.stringify(scores), chunk.day, chunk.part),
+  ];
+  if (chunk.remaining === 1) {
+    statements.push(
+      db.prepare(`
+        INSERT OR IGNORE INTO creator_history(creator,day,rank,score)
+        SELECT j.value->>0, q.day, row_number() OVER (
+          ORDER BY j.value->>1 DESC, j.value->>2 DESC, j.value->>3, q.part, j.key
+        ), j.value->>1
+        FROM history_queue q, json_each(q.payload) j
+        WHERE q.day=? AND j.value->>1 IS NOT NULL`).bind(chunk.day),
+      db.prepare("DELETE FROM history_queue WHERE day=?").bind(chunk.day),
+    );
   }
-  return statements;
+  await db.batch(statements);
 }

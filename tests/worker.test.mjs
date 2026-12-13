@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tick } from "../cloud/sync.mjs";
-import { archiveDay, historySQL, schemaSQL, publishSQL } from "../cloud/projection.mjs";
+import { archiveStep, queueHistorySQL, historySQL, schemaSQL, publishSQL } from "../cloud/projection.mjs";
 import { openStore, transaction } from "../scripts/storage.mjs";
 import { day, epoch, request } from "../scripts/providers.mjs";
 import { metricsQuery, smartQuery, smartAllowance } from "../scripts/refresh.mjs";
@@ -69,20 +69,29 @@ test("rollover archives only the last published ranking, including ties and exac
   const creator = { views: 400, likes: 1, quotes: 0, reposts: 0, posts: 1 };
   const snapshot = [
     { ...creator, id: last, handle: "z" },
-    { ...creator, id: "2", handle: "a" },
+    { ...creator, id: "2", handle: "0a" },
     { ...creator, id: "3", handle: "noStats", views: null },
   ];
   db.exec(`UPDATE board_state SET through=86400;
            INSERT INTO batches VALUES(2,5000,86400,0,null)`);
   db.prepare("INSERT INTO board_snapshot VALUES(0,?)").run(JSON.stringify(snapshot));
-  assert.deepEqual(await archiveDay(DB, 2), []);
+  db.prepare("INSERT INTO board_snapshot VALUES(1,?)").run(
+    JSON.stringify([{ ...creator, id: "4", handle: "_a" }]),
+  );
+  assert.equal(db.prepare(queueHistorySQL).run(2).changes, 0);
   db.exec("UPDATE batches SET until=90000 WHERE id=2");
-  DB.batch(await archiveDay(DB, 2));
-  DB.batch(await archiveDay(DB, 2));
-  assert.equal(db.prepare("SELECT count(*) AS n FROM creator_history").get().n, 2);
+  assert.equal(db.prepare(queueHistorySQL).run(2).changes, 2);
+  db.exec("DELETE FROM board_snapshot");
+  await archiveStep(DB);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM creator_history").get().n, 0);
+  await archiveStep(DB);
+  await archiveStep(DB);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM history_queue").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM creator_history").get().n, 3);
+  assert.equal(db.prepare(historySQL).get("4").rank, 1);
   const rows = db.prepare(historySQL).all(last);
   assert.equal(rows[0].day, 0);
-  assert.equal(rows[0].rank, 2);
+  assert.equal(rows[0].rank, 3);
   assert.equal(rows[0].score, 182.8);
 });
 

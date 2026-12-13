@@ -14,7 +14,7 @@ import {
   saveSmart,
   scoreInterval,
 } from "../scripts/refresh.mjs";
-import { archiveDay, publishSQL } from "./projection.mjs";
+import { archiveStep, queueHistorySQL, publishSQL } from "./projection.mjs";
 
 const reserve = 12000;
 const budget = 6000;
@@ -275,7 +275,7 @@ export async function tick(
     now + 240,
     now,
   ).first();
-  if (!state) return;
+  if (!state) return archiveStep(db);
   try {
     if (state.phase === "idle") {
       state.batch = await begin(db, q, now);
@@ -302,7 +302,7 @@ export async function tick(
         issue,
         state.batch,
       ),
-      ...(await archiveDay(db, state.batch)),
+      q(queueHistorySQL, state.batch),
       ...publishSQL.map((sql) => q(sql)),
       q(
         `UPDATE collector SET phase='idle',wake=(SELECT created+? FROM batches WHERE id=?),
