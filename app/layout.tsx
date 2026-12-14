@@ -42,9 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </p>
                 <h3>Creator score</h3>
                 <p>
-                  We combine views, likes, reposts and quotes across the entire period. Audience quality,
-                  reach relative to followers and up to 20 posts add to your score. High engagement rates
-                  can trigger a penalty.
+                  We combine impressions, likes, reposts and quotes across the entire period. Audience
+                  quality, reach relative to followers and up to 20 posts add to your score. High
+                  engagement rates can trigger a penalty.
                 </p>
                 <h3>Smart followers</h3>
                 <p>

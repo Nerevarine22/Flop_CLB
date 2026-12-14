@@ -34,7 +34,7 @@ function Post({ post: p, handle }: { post: Publication; handle: string }) {
       </a>
       <div dir="auto">{p.body}</div>
       <p>
-        <span title="Views">
+        <span title="Impressions">
           <Eye />
           {fmt(p.views)}
         </span>
@@ -80,9 +80,9 @@ export default async function Creator({
     ["Score", fmt(c.score)],
     ["Mindshare", percent(share)],
     ["Engagement rate", percent(d ? 100 * d.er : null)],
-    ["Avg. views / post", fmt(c.views !== null && c.posts ? c.views / c.posts : null)],
+    ["Impressions per post", fmt(c.views !== null && c.posts ? c.views / c.posts : null)],
     ["Posts", fmt(c.posts)],
-    ["Views", fmt(c.views)],
+    ["Impressions", fmt(c.views)],
     ["Followers", fmt(c.followers)],
     ["Smart followers", fmt(c.smartFollowers)],
   ];
@@ -144,8 +144,9 @@ export default async function Creator({
               <details className="modifiers">
                 <summary>How your score is calculated</summary>
                 <p>
-                  Reach comes from views. Likes, reposts and quotes add engagement points. Smart
-                  followers boost the audience bonus. Efficiency compares views to follower count.
+                  The reach score is based on impressions. Likes, reposts and quotes add engagement
+                  points. Smart followers boost the audience bonus. Efficiency compares impressions
+                  to follower count.
                 </p>
                 <p>Your base score is multiplied by the following factors before rounding.</p>
                 <div className="component-line">
@@ -158,13 +159,13 @@ export default async function Creator({
                   High engagement penalty<b>×{d.penalty.toFixed(4)}</b>
                 </div>
                 <p>
-                  Engagement rate is likes, reposts and quotes divided by views. Mindshare is your
+                  Engagement rate is likes, reposts and quotes divided by impressions. Mindshare is your
                   share of all creator scores.
                 </p>
               </details>
             </>
           ) : (
-            <p>Scoring needs views and complete interaction counts.</p>
+            <p>Scoring needs impressions and complete interaction counts.</p>
           )}
         </section>
         <section className="panel profile-section">
@@ -205,7 +206,7 @@ export default async function Creator({
       {best && (
         <>
           <h2 className="best-heading">
-            <Flame size={21} /> Most viewed post
+            <Flame size={21} /> Top post by impressions
           </h2>
           <section className="panel posts featured">
             <Post post={best} handle={c.handle} />

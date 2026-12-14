@@ -159,7 +159,7 @@ export function Tools({ query, posts, views }: { query: string; posts: number; v
             />
           </label>
           <label>
-            Minimum views
+            Minimum impressions
             <input
               type="number"
               name="views"

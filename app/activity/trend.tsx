@@ -30,7 +30,7 @@ export default function Trend({
   const [bars, setBars] = useState(false);
   const [changes, setChanges] = useState(false);
   const delta = metric === "views" && changes;
-  const series = delta ? "View change" : title;
+  const series = delta ? "Change in impressions" : title;
   const readings = days.flatMap((d) => (d.change ? [d.change] : []));
   const singleReading = delta && readings.length < 2;
   const [cursor, setCursor] = useState<number | null>(null);
@@ -84,12 +84,12 @@ export default function Trend({
     <section className="panel trend-panel">
       <div className="activity-section-head">
         {metric === "views" ? (
-          <div className="chart-mode view-mode" role="group" aria-label="View metric">
+          <div className="chart-mode view-mode" role="group" aria-label="Impressions by date or change">
             <button aria-pressed={!delta} onClick={() => setChanges(false)}>
               By post date
             </button>
             <button aria-pressed={delta} onClick={() => setChanges(true)}>
-              View change
+              Daily change
             </button>
           </div>
         ) : (
@@ -108,7 +108,7 @@ export default function Trend({
       </div>
       <p className="trend-note">
         {delta
-          ? "Daily change in recorded views across all tracked posts. Gaps mean no comparable scans."
+          ? "Daily change in impressions across all tracked posts. Gaps mean no comparable scans."
           : description}
       </p>
       {singleReading ? (

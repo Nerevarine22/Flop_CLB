@@ -137,11 +137,12 @@
   background: var(--tint);
   color: var(--cyan);
 }
-.view-mode button {
+.chart-mode.view-mode button {
   font-size: 13px;
   font-weight: 600;
   padding: 0 12px;
   width: auto;
+  white-space: nowrap;
 }
 .first-reading {
   display: grid;
@@ -682,7 +683,6 @@
   /* Keep the two hidden columns in an expanded eight-column row at zero width. */
   .day-panel thead th:nth-child(5) {
     width: 22%;
-    text-transform: capitalize;
   }
   .day-panel thead th:last-child {
     width: 9%;
@@ -723,7 +723,7 @@
   }
 }
 @media (max-width: 480px) {
-  .view-mode button {
+  .chart-mode.view-mode button {
     font-size: 11px;
     padding: 0 6px;
   }

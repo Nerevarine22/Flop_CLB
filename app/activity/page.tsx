@@ -5,7 +5,7 @@ import "./activity.css";
 
 export const metadata: Metadata = {
   title: "FLOP | Creator Activity",
-  description: "Daily creator growth, posts, views and interactions on X for FLOP.",
+  description: "Daily creator growth, posts, impressions and interactions on X for FLOP.",
 };
 
 export const revalidate = 120;

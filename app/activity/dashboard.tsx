@@ -26,9 +26,9 @@ const metrics = {
     note: "Original posts, quotes of FLOP posts and X Articles.",
   },
   views: {
-    title: "Post views",
+    title: "Impressions",
     icon: Eye,
-    note: "Total views to date on posts published each day.",
+    note: "Total impressions to date on posts published each day.",
   },
   interactions: {
     title: "Interactions",
@@ -69,14 +69,14 @@ export default function ActivityDashboard({ snapshot }: { snapshot: ActivitySnap
                 2026. Active creators are counted once per selected period, even if they posted on
                 several days.
               </p>
-              <h3>Post views and interactions</h3>
+              <h3>Impressions and interactions</h3>
               <p>
-                Views, likes, replies, reposts and quotes are the latest known counts for posts published
+                Impressions, likes, replies, reposts and quotes are the latest counts for posts published
                 during the selected period. They can increase after publication.
               </p>
-              <h3>View change</h3>
+              <h3>Change in impressions</h3>
               <p>
-                Each scan records the total known views on all tracked posts. The daily change compares
+                Each scan records total impressions across all tracked posts. The daily change compares
                 the last reading of the day with the previous day’s last reading. On the first day it
                 starts at the first reading. Open a row for exact times.
               </p>

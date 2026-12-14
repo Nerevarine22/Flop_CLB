@@ -264,7 +264,7 @@
   font-weight: 570;
   opacity: 0;
 }
-@container (max-width: 132px) {
+@container (max-width: 168px) {
   .map-details .map-count {
     display: none;
   }
@@ -276,6 +276,11 @@
 .map-details small {
   font-size: 11px;
   color: var(--body);
+}
+@container (max-width: 112px) {
+  .map-details small {
+    font-size: 10px;
+  }
 }
 .map-tile:focus-visible {
   outline-offset: 1px;

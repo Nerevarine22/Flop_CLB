@@ -61,9 +61,9 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
             <FileText />
             {fmt(posts)} <small>Posts</small>
           </span>
-          <span title={fmt(views) + " views"}>
+          <span title={fmt(views) + " impressions"}>
             <Eye />
-            {compact.format(views)} <small>Views</small>
+            {compact.format(views)} <small>Impressions</small>
           </span>
         </div>
       </div>
@@ -91,7 +91,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
           <h3>Post metrics</h3>
           <p>
             Each scan revisits up to 200 posts. We check recent posts more often and rotate through older
-            ones. Views and interactions reflect the latest available counts.
+            ones. Impressions and interactions reflect the latest available counts.
           </p>
           <h3>Smart followers</h3>
           <p>
@@ -120,7 +120,7 @@ export default async function Home({ searchParams }: { searchParams: Query }) {
                 Posts
               </th>
               <th scope="col" className="wide">
-                Views
+                Impressions
               </th>
               <th scope="col" className="wide smart">
                 Smart followers

@@ -34,14 +34,12 @@ export default function DailyTable({ days, partial }: { days: ActivityDay[]; par
             <th scope="col">New</th>
             <th scope="col">Active</th>
             <th scope="col">Posts</th>
-            <th scope="col">
-              <span className="day-more">Post </span>views
-            </th>
+            <th scope="col">Impressions</th>
             <th scope="col" className="day-more">
               Interactions
             </th>
             <th scope="col" className="day-more">
-              View change
+              Impression change
             </th>
             <th scope="col">
               <span className="sr-only">Details</span>
@@ -96,7 +94,7 @@ export default function DailyTable({ days, partial }: { days: ActivityDay[]; par
                         ))}
                       </dl>
                       <p>
-                        <strong>View change {delta}</strong>
+                        <strong>Change in impressions {delta}</strong>
                         {d.change
                           ? " across all tracked posts from " +
                             time(d.change.from) +
@@ -115,8 +113,8 @@ export default function DailyTable({ days, partial }: { days: ActivityDay[]; par
       </table>
       <div className="daily-bottom">
         <p>
-          Post views are grouped by publication date. View change tracks the difference between scans of
-          all posts.
+          Impressions are grouped by post date. The daily change compares total impressions across
+          all tracked posts between scans.
         </p>
         {pages > 1 && (
           <div className="day-pager">

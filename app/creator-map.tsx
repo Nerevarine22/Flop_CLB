@@ -81,7 +81,7 @@ function Tile({ creator: c, back }: { creator: Leader; back: string }) {
           <span className="map-count">
             {c.posts} {c.posts === 1 ? "post" : "posts"} ·{" "}
           </span>
-          {compact.format(c.views ?? 0)} views
+          {compact.format(c.views ?? 0)} impressions
         </small>
       </span>
     </Link>
@@ -124,8 +124,8 @@ export default function CreatorMap({ map, back }: { map: MosaicData; back: strin
           </p>
           <h3>Mini charts</h3>
           <p>
-            Each line groups views by post date in {bucketDays}-day intervals since August 18, 2026. Each
-            creator has their own scale. A peak marks posts that attracted more views.
+            Each line groups impressions by post date in {bucketDays}-day intervals since August 18,
+            2026. Each creator has their own scale. Peaks mark posts with more impressions.
           </p>
           <h3>Last qualifying post</h3>
           <ul className="map-legend">
