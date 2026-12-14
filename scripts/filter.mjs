@@ -3,13 +3,14 @@ const project = (a) => a?.id === projectId || a?.userName?.toLowerCase() === "fl
 const numericId = (value) => typeof value === "string" && /^[1-9]\d+$/.test(value);
 const count = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
 
+const topic =
+  '@flop_labs OR "flop_labs" OR url:flop.finance OR "Flop Labs" OR $FLOP OR "Flop Network" OR (FLOP (testnet OR Technocore OR "Arthur Hayes" OR @CryptoHayes OR inference OR faucet OR validator OR "AI agent"))';
+
 export const queries = {
   official: "from:flop_labs",
   mentions: "@flop_labs -from:flop_labs",
-  recentQuotes:
-    '(@flop_labs OR "flop_labs" OR url:"x.com/flop_labs/status") filter:quote -from:flop_labs',
-  original:
-    '(@flop_labs OR "flop_labs" OR url:flop.finance OR "Flop Labs" OR $FLOP OR "Flop Network" OR (FLOP (testnet OR Technocore OR "Arthur Hayes" OR @CryptoHayes OR inference OR faucet OR validator OR "AI agent"))) -from:flop_labs -filter:quote',
+  recentQuotes: `(${topic} OR url:"x.com/flop_labs/status") filter:quote -from:flop_labs`,
+  original: `(${topic}) -from:flop_labs -filter:quote`,
   article:
     'url:"x.com/i/article" (@flop_labs OR "flop_labs" OR "Flop Labs" OR "Flop Network" OR $FLOP OR (FLOP (testnet OR inference OR "Arthur Hayes" OR Technocore OR @CryptoHayes OR "AI agent" OR validator))) -from:flop_labs',
 };
@@ -82,12 +83,21 @@ export function normalize(t, job, fullText = "") {
   }
   if (project(a)) return null;
   const quoted = t.quoted_tweet;
-  const target = quoted?.id ?? job.target;
   const direct = job.type === "quote" || job.type === "archiveQuotes";
+  const target = quoted?.id ?? (direct ? job.target : undefined);
   const isQuote = !!(t.isQuote || quoted || direct);
-  if (isQuote && !(project(quoted?.author) || (direct && target === job.target && !quoted?.author)))
-    return null;
-  const reason = isQuote ? "official-quote" : reasonFor(body);
+  let reason = reasonFor(body);
+  if (isQuote) {
+    if (!numericId(target) || target === t.id || (direct && target !== job.target)) return null;
+    if (project(quoted?.author) || (direct && !quoted?.author)) {
+      reason = "official-quote";
+    } else {
+      // Check the two texts separately so unrelated words in different posts
+      // cannot be combined into a project keyword match.
+      if (!reason && !(quoted && reasonFor(content(quoted)))) return null;
+      reason = "community-quote";
+    }
+  }
   if (!reason) return null;
   return {
     id: t.id,

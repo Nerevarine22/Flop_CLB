@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { unpack, type Board } from "@/lib/board";
+import { isCurrentBoard, unpack, type Board, type BoardVersion } from "@/lib/board";
 
 const storageKey = "flop.directory.v1";
 let pending: Promise<Board> | undefined;
@@ -33,9 +33,9 @@ async function download() {
   return board;
 }
 
-async function load(through: number) {
+async function load(version: BoardVersion) {
   const saved = cached();
-  if (saved && saved.through >= through) return saved;
+  if (saved && isCurrentBoard(saved, version)) return saved;
   for (let attempt = 0; attempt < 2; attempt++) {
     // Concurrent search, pin and pagination share one request. ISR may
     // return the previous scan once while it regenerates the directory.
@@ -44,7 +44,7 @@ async function load(through: number) {
       pending = undefined;
     });
     const board = await pending;
-    if (board.through >= through) return board;
+    if (isCurrentBoard(board, version)) return board;
   }
   throw new Error("Directory still updating");
 }
@@ -53,13 +53,13 @@ export function useDirectory(initial: Board, needed: boolean) {
   const [loaded, setLoaded] = useState<Board>();
   const [failed, setFailed] = useState<number>();
   const [attempt, setAttempt] = useState(0);
-  const { through } = initial;
-  const data = loaded && loaded.through >= through ? loaded : initial;
+  const { through, total, posts } = initial;
+  const data = loaded && isCurrentBoard(loaded, initial) ? loaded : initial;
   const complete = data.rows.length === data.total;
   useEffect(() => {
     if (!needed || complete) return;
     let active = true;
-    load(through).then(
+    load({ through, total, posts }).then(
       (board) => {
         if (active) setLoaded(board);
       },
@@ -70,7 +70,7 @@ export function useDirectory(initial: Board, needed: boolean) {
     return () => {
       active = false;
     };
-  }, [needed, complete, through, attempt]);
+  }, [needed, complete, through, total, posts, attempt]);
   return {
     data,
     directory: complete ? data.rows : failed === through ? null : undefined,

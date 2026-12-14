@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   boardHref,
   findRanks,
+  isCurrentBoard,
   packRow,
   pageSize,
   parseFilters,
@@ -10,6 +11,15 @@ import {
   unpack,
 } from "../lib/board.ts";
 import { rankCreators } from "../lib/score.mjs";
+
+test("historical additions invalidate saved data even if the scan cutoff stays the same", () => {
+  const old = { through: 100, total: 20, posts: 40 };
+  assert.ok(isCurrentBoard(old, old));
+  assert.ok(isCurrentBoard({ ...old, through: 101 }, old));
+  assert.ok(!isCurrentBoard(old, { ...old, through: 101 }));
+  assert.ok(!isCurrentBoard(old, { ...old, posts: 41 }));
+  assert.ok(!isCurrentBoard(old, { ...old, total: 21 }));
+});
 
 const rows = rankCreators(
   Array.from({ length: 45 }, (_, i) => ({

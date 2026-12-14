@@ -42,6 +42,17 @@ export function packRow(c: Row) {
 
 export type Directory = Omit<Board, "rows"> & { rows: ReturnType<typeof packRow>[] };
 
+// A historical import can add creators and posts without advancing the scan cutoff.
+export type BoardVersion = Pick<Board, "through" | "total" | "posts">;
+export function isCurrentBoard(candidate: BoardVersion, expected: BoardVersion) {
+  return (
+    candidate.through > expected.through ||
+    (candidate.through === expected.through &&
+      candidate.total === expected.total &&
+      candidate.posts === expected.posts)
+  );
+}
+
 export function unpack(data: Directory): Board {
   if (
     !Number.isSafeInteger(data.through) ||

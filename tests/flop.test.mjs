@@ -46,7 +46,15 @@ test("public Entropy score, including caps and low reach penalties", () => {
       489.2,
     ],
     [
-      { views: 5500, likes: 46, reposts: 12, quotes: 11, followers: 345, smartFollowers: 2, posts: 1 },
+      {
+        views: 5500,
+        likes: 46,
+        reposts: 12,
+        quotes: 11,
+        followers: 345,
+        smartFollowers: 2,
+        posts: 1,
+      },
       804.1,
     ],
   ];
@@ -73,7 +81,10 @@ test("X IDs stay exact and missing metrics stay null", () => {
   assert.equal(p.likes, 0);
   assert.equal(p.quotes, null);
   assert.equal(normalize({ ...tweet, id: Number(tweet.id) }, job), null);
-  assert.equal(BigInt(beforeId(job.until)) - BigInt(beforeId(job.since)), BigInt(day * 1000) << 22n);
+  assert.equal(
+    BigInt(beforeId(job.until)) - BigInt(beforeId(job.since)),
+    BigInt(day * 1000) << 22n,
+  );
 });
 
 test("filters replies, native reposts, official posts and out-of-period posts", () => {
@@ -92,15 +103,38 @@ test("filters replies, native reposts, official posts and out-of-period posts", 
   assert.ok(normalize({ ...tweet, createdAt: "2026-08-18T00:00:00Z" }, job));
 });
 
-test("quotes require a FLOP source, even with a mention in the commentary", () => {
+test("official quotes are counted even without a mention in the commentary", () => {
   const quoted_tweet = { id: "123", author: { id: projectId, userName: "flop_labs" } };
   assert.equal(normalize({ ...tweet, text: "My analysis", quoted_tweet }, job).quoteOf, "123");
-  assert.equal(normalize({ ...tweet, quoted_tweet: tweet }, job), null);
+  assert.equal(normalize({ ...tweet, quoted_tweet }, job).reason, "official-quote");
   assert.equal(
-    normalize({ ...tweet, text: "My analysis", isQuote: true }, { ...job, type: "quote", target: "123" })
-      .kind,
+    normalize(
+      { ...tweet, text: "My analysis", isQuote: true },
+      { ...job, type: "quote", target: "123" },
+    ).kind,
     "quote",
   );
+});
+
+test("quotes of other accounts need FLOP context in either text and a valid source", () => {
+  const source = { id: "456", author: { id: "444", userName: "member" }, text: "An update" };
+  const q = { ...tweet, isQuote: true, quoted_tweet: source };
+  const result = normalize(q, job);
+  assert.equal(result.reason, "community-quote");
+  assert.equal(result.kind, "quote");
+  assert.equal(result.quoteOf, "456");
+  const neutral = { ...q, text: "My take on this" };
+  const quoted_tweet = { ...source, text: "FLOP testnet validators" };
+  assert.equal(normalize({ ...neutral, quoted_tweet }, job).reason, "community-quote");
+  assert.equal(normalize(neutral, job), null);
+  assert.equal(
+    normalize({ ...q, text: "A movie flop", quoted_tweet: { ...source, text: "testnet" } }, job),
+    null,
+  );
+  assert.equal(normalize({ ...q, isReply: true }, job), null);
+  assert.equal(normalize({ ...q, isRetweet: true }, job), null);
+  assert.equal(normalize({ ...q, quoted_tweet: tweet }, job), null);
+  assert.equal(normalize(q, { ...job, type: "quote", target: "123" }), null);
 });
 
 test("recognizes X articles by metadata or body, and filters unrelated keywords", () => {
@@ -110,7 +144,10 @@ test("recognizes X articles by metadata or body, and filters unrelated keywords"
     article: { title: "Overview", preview_text: "Flop testnet" },
   };
   assert.equal(normalize(article, job).kind, "article");
-  assert.equal(normalize({ ...article, article: {} }, job, "Full text on @flop_labs").kind, "article");
+  assert.equal(
+    normalize({ ...article, article: {} }, job, "Full text on @flop_labs").kind,
+    "article",
+  );
   assert.equal(reasonFor("The movie was a flop"), null);
   assert.equal(reasonFor("More GPU FLOP/s for inference and AI agents"), null);
   assert.equal(reasonFor("$WATTS is not affiliated with Technocore or FLOP Labs."), null);

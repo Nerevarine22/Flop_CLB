@@ -1,5 +1,12 @@
 import { unstable_cache } from "next/cache";
-import { packRow, pageSize, type Board, type Directory } from "./board";
+import {
+  isCurrentBoard,
+  packRow,
+  pageSize,
+  type Board,
+  type BoardVersion,
+  type Directory,
+} from "./board";
 import { rankCreators, scoreBreakdown } from "./score.mjs";
 import { bestPost, progress, timeline, type Reading } from "./insights";
 import type { ActivitySnapshot } from "./activity";
@@ -62,18 +69,20 @@ export const activity = unstable_cache(
     }
     return snapshot;
   },
-  ["flop-activity-v1", api],
+  ["flop-activity-v2", api],
   { revalidate: 300 },
 );
 
 const rankedSnapshot = unstable_cache(
-  async (version: number, expected: number) => {
+  async (version: BoardVersion) => {
     const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board", 0);
     if (
       !Number.isSafeInteger(through) ||
-      through < version ||
       !rows?.length ||
-      (through === version && rows.length !== expected) ||
+      !isCurrentBoard(
+        { through, total: rows.length, posts: rows.reduce((n, c) => n + c.posts, 0) },
+        version,
+      ) ||
       rows.some((c) => !/^[1-9]\d{0,19}$/.test(c.id) || !c.handle || typeof c.name !== "string") ||
       new Set(rows.map((c) => c.id)).size !== rows.length
     ) {
@@ -102,12 +111,13 @@ const rankedSnapshot = unstable_cache(
 
 // Warm instances also avoid deserializing the same full snapshot on every
 // uncached profile request. Never retain a rejected promise.
-let current: { version: number; result: ReturnType<typeof rankedSnapshot> } | undefined;
+let current: { version: BoardVersion; result: ReturnType<typeof rankedSnapshot> } | undefined;
 async function ranked() {
-  const { through, active } = await activity();
-  if (current && current.version >= through) return current.result;
-  const result = rankedSnapshot(through, active.all);
-  current = { version: through, result };
+  const { through, active, days } = await activity();
+  const version = { through, total: active.all, posts: days.reduce((n, day) => n + day.posts, 0) };
+  if (current && isCurrentBoard(current.version, version)) return current.result;
+  const result = rankedSnapshot(version);
+  current = { version, result };
   try {
     return await result;
   } catch (error) {

@@ -23,7 +23,7 @@ const metrics = {
   posts: {
     title: "Posts",
     icon: FileText,
-    note: "Original posts, quotes of FLOP posts and X Articles.",
+    note: "Original posts, quote posts and X Articles about FLOP.",
   },
   views: {
     title: "Impressions",

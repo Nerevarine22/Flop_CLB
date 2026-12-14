@@ -40,8 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 <h3>What counts</h3>
                 <p>
-                  Original posts and X Articles about FLOP, plus quotes of @flop_labs posts, count from
-                  18 August 2026. Replies, reposts, the founder and the project account are excluded.
+                  Original posts, X Articles and quote posts about FLOP count from 18 August 2026.
+                  Quotes of @flop_labs count automatically. For other quotes, the commentary or the
+                  quoted post must be about FLOP. Replies, reposts, the founder and the project account
+                  are excluded.
                 </p>
                 <h3>Creator score</h3>
                 <p>
