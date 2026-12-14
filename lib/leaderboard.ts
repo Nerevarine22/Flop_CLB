@@ -8,6 +8,7 @@ import {
   type Directory,
 } from "./board";
 import { rankCreators, scoreBreakdown } from "./score.mjs";
+import { postPreview } from "./cashtags.mjs";
 import { bestPost, progress, timeline, type Reading } from "./insights";
 import type { ActivitySnapshot } from "./activity";
 import { topCreators } from "./mosaic";
@@ -156,10 +157,11 @@ export async function profile(id: string) {
   const { rows: all, through } = await ranked();
   const creator = all.find((c) => c.id === id);
   if (!creator) return null;
-  const [posts, archive] = await Promise.all([
+  const [publications, archive] = await Promise.all([
     read<Publication[]>("/v1/creators/" + id + "/posts"),
     read<Reading[]>("/v1/creators/" + id + "/history").catch(() => null),
   ]);
+  const posts = publications.map((post) => ({ ...post, body: postPreview(post.body) }));
   return {
     creator,
     posts,

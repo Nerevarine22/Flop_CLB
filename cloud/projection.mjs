@@ -35,7 +35,8 @@ export const publishSQL = [
   ...activityPublishSQL,
 ];
 
-export const postsSQL = `SELECT id, published, kind, substr(body,1,500) body, views, likes, reposts, quotes
+// Leave room for a complete X smart tag at the 500-character preview boundary.
+export const postsSQL = `SELECT id, published, kind, substr(body,1,564) body, views, likes, reposts, quotes
   FROM ranked_posts WHERE authorId=? ORDER BY published DESC`;
 
 export const historySQL = `SELECT day,rank,score FROM creator_history

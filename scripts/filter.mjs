@@ -1,3 +1,5 @@
+import { formatCashtags } from "../lib/cashtags.mjs";
+
 export const projectId = "2062193216074715136";
 const project = (a) => a?.id === projectId || a?.userName?.toLowerCase() === "flop_labs";
 const numericId = (value) => typeof value === "string" && /^[1-9]\d+$/.test(value);
@@ -107,7 +109,8 @@ export function normalize(t, job, fullText = "") {
     name: a.name ?? a.userName,
     followers: count(a.followers),
     published,
-    body,
+    // Resolve X display labels only after the original text passed all filters.
+    body: formatCashtags(body, t.entities?.smarttags),
     reason,
     kind: t.article ? "article" : isQuote ? "quote" : "original",
     quoteOf: isQuote ? target : null,
