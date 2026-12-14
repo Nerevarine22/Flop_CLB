@@ -6,6 +6,7 @@ import icon from "./flop-icon.svg";
 import logo from "../public/flop.svg";
 import { PopUp, XLogo } from "./controls";
 import SiteNav from "./site-nav";
+import WebAnalytics from "./web-analytics";
 import "@fontsource-variable/inter";
 import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-mono/latin-700.css";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         {children}
+        <WebAnalytics />
       </body>
     </html>
   );
