@@ -18,6 +18,17 @@ test("archived smart tags use each token's X ticker in the same post", () => {
   assert.equal(postPreview(mixed), mixed);
 });
 
+test("X native currency tags can be mixed with contract tokens and plain text", () => {
+  assert.equal(
+    postPreview(`bitcoin:native : 60485 ${usdt}\nethereum:native`),
+    "$BTC : 60485 $USDT\n$ETH",
+  );
+  assert.equal(
+    postPreview("url https://example.org/bitcoin:native and unknown:native"),
+    "url https://example.org/bitcoin:native and unknown:native",
+  );
+});
+
 test("bare addresses, URL parameters, DIDs and unknown IDs stay intact", () => {
   const original = [
     "$FLOP",
