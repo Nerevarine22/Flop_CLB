@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Pin, PinOff, ScanSearch, X } from "lucide-react";
-import type { RankResult } from "@/lib/leaderboard";
+import { findRanks, type Row } from "@/lib/board";
 import { handleFromInput } from "@/lib/insights";
 import Avatar from "./avatar";
 import "./my-rank.css";
@@ -30,7 +30,7 @@ function readPin() {
   }
 }
 
-function usePin() {
+export function usePin() {
   return useSyncExternalStore(subscribe, readPin, () => null);
 }
 
@@ -65,38 +65,12 @@ function PinButton({ id, handle }: { id: string; handle?: string }) {
   );
 }
 
-function useRanks(params: string, through: number) {
-  const [response, setResponse] = useState<{ params: string; rows: RankResult[] | null }>();
-  useEffect(() => {
-    if (!params) return;
-    const controller = new AbortController();
-    const timer = setTimeout(
-      async () => {
-        try {
-          const res = await fetch("/api/rank?" + params, { signal: controller.signal });
-          if (!res.ok) throw new Error();
-          const rows: RankResult[] = await res.json();
-          if (!controller.signal.aborted) setResponse({ params, rows });
-        } catch {
-          if (!controller.signal.aborted) setResponse({ params, rows: null });
-        }
-      },
-      params.startsWith("q=") ? 220 : 0,
-    );
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [params, through]);
-  return response?.params === params ? response.rows : undefined;
-}
-
 function Result({
   creator: c,
   back,
   pinned = false,
 }: {
-  creator: RankResult;
+  creator: Row;
   back: string;
   pinned?: boolean;
 }) {
@@ -120,19 +94,24 @@ function Result({
   );
 }
 
-type Props = { back: string; through: number };
+type Props = { back: string; rows: Row[] | null | undefined };
 
-export function PinnedRank({ back, through }: Props) {
+export function PinnedRank({ back, rows, retry }: Props & { retry: () => void }) {
   const id = usePin();
-  const rows = useRanks(id ? "id=" + id : "", through);
   if (!id || rows === undefined) return null;
+  const creator = rows?.find((c) => c.id === id);
   return (
     <aside className="pinned-rank" aria-label="My rank">
-      {rows?.[0] ? (
-        <Result creator={rows[0]} back={back} pinned />
+      {creator ? (
+        <Result creator={creator} back={back} pinned />
       ) : (
         <div className="rank-result">
           <span>{rows ? "Pinned creator is no longer ranked." : "Couldn’t load your rank."}</span>
+          {!rows && (
+            <button type="button" className="text-link" onClick={retry}>
+              Retry
+            </button>
+          )}
           <PinButton id={id} />
         </div>
       )}
@@ -140,12 +119,12 @@ export function PinnedRank({ back, through }: Props) {
   );
 }
 
-export function FindRank({ back, through }: Props) {
+export function FindRank({ back, rows: directory, load }: Props & { load: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const handle = handleFromInput(value);
-  const rows = useRanks(handle ? "q=" + handle : "", through);
+  const rows = directory && findRanks(directory, handle);
   return (
     <>
       <button
@@ -153,6 +132,7 @@ export function FindRank({ back, through }: Props) {
         className="button find-rank"
         aria-haspopup="dialog"
         onClick={() => {
+          load();
           dialog.current?.showModal();
           input.current?.focus();
         }}
@@ -201,7 +181,12 @@ export function FindRank({ back, through }: Props) {
             ) : rows === undefined ? (
               <p>Looking up your rank…</p>
             ) : !rows ? (
-              <p>Search is unavailable. Please try again.</p>
+              <p>
+                Search is unavailable.{" "}
+                <button type="button" className="text-link" onClick={load}>
+                  Try again
+                </button>
+              </p>
             ) : !rows.length ? (
               <p>No match yet. Check the handle or try again after the next scan.</p>
             ) : (

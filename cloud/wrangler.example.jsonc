@@ -4,6 +4,13 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
+  "ratelimits": [
+    {
+      "name": "PROFILE_LIMITER",
+      "namespace_id": "180826",
+      "simple": { "limit": 600, "period": 60 }
+    }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "flop-leaderboard", "database_id": "REPLACE_WITH_D1_ID" }
   ]

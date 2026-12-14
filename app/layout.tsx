@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CircleHelp } from "lucide-react";
+import icon from "./flop-icon.svg";
+import logo from "../public/flop.svg";
 import { PopUp, XLogo } from "./controls";
 import SiteNav from "./site-nav";
 import "@fontsource-variable/inter";
@@ -12,6 +14,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "FLOP | Creator Leaderboard",
   description: "FLOP creator rankings on X.",
+  icons: { icon: { url: icon.src, type: "image/svg+xml", sizes: "any" } },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -20,8 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="topbar">
           <div className="wrap topbar-content">
-            <Link className="logo" href="/" aria-label="FLOP leaderboard">
-              <Image src="/flop.svg" width={150} height={75} alt="FLOP" />
+            <Link prefetch={false} className="logo" href="/" aria-label="FLOP leaderboard">
+              <Image src={logo} width={150} height={75} alt="FLOP" />
             </Link>
             <SiteNav />
             <div className="actions">

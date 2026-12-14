@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
+import type { Filters, SortKey } from "@/lib/board";
 
 export function XLogo() {
   return (
@@ -56,20 +56,17 @@ export function PopUp({
   );
 }
 
-export function Tools({ query, posts, views }: { query: string; posts: number; views: number }) {
-  const router = useRouter();
-  const params = useSearchParams();
+export function Tools({
+  filters,
+  apply,
+}: {
+  filters: Filters;
+  apply: (next: Partial<Filters>) => void;
+}) {
+  const { q: value, posts, views, sort, ascending } = filters;
+  const order = sort + (ascending ? "-asc" : "-desc");
   const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [value, setValue] = useState(query);
-  const active = Number(posts > 0) + Number(views > 0);
-  function apply(q: string, minPosts: number, minViews: number) {
-    const target = new URLSearchParams();
-    if (q.trim()) target.set("q", q.trim());
-    if (minPosts) target.set("posts", String(minPosts));
-    if (minViews) target.set("views", String(minViews));
-    router.replace(target.size ? "/?" + target.toString() : "/", { scroll: false });
-  }
+  const active = Number(posts > 0) + Number(views > 0) + Number(order !== "score-desc");
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (
@@ -82,20 +79,9 @@ export function Tools({ query, posts, views }: { query: string; posts: number; v
       }
     };
     document.addEventListener("keydown", shortcut);
-    const tick = setInterval(() => {
-      if (!document.hidden) router.refresh();
-    }, 60000);
-    return () => {
-      document.removeEventListener("keydown", shortcut);
-      clearInterval(tick);
-      clearTimeout(timer.current);
-    };
-  }, [router]);
-  const search = (term: string) => {
-    setValue(term);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => apply(term, posts, views), 220);
-  };
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
+  const search = (q: string) => apply({ q });
   return (
     <div className="tools">
       <div className="search">
@@ -136,13 +122,18 @@ export function Tools({ query, posts, views }: { query: string; posts: number; v
         }
       >
         <form
-          key={params.toString()}
+          key={posts + ":" + views + ":" + order}
           onSubmit={(event) => {
             event.preventDefault();
-            clearTimeout(timer.current);
             const form = event.currentTarget;
             const values = new FormData(form);
-            apply(value, Number(values.get("posts")), Number(values.get("views")));
+            const [key, direction] = String(values.get("order")).split("-");
+            apply({
+              posts: Number(values.get("posts")),
+              views: Number(values.get("views")),
+              sort: key as SortKey,
+              ascending: direction === "asc",
+            });
             form.closest("dialog")?.close();
           }}
         >
@@ -169,14 +160,25 @@ export function Tools({ query, posts, views }: { query: string; posts: number; v
               placeholder="0"
             />
           </label>
+          <label>
+            Sort by
+            <select name="order" defaultValue={order}>
+              <option value="score-desc">Score · highest first</option>
+              <option value="score-asc">Score · lowest first</option>
+              <option value="posts-desc">Posts · highest first</option>
+              <option value="posts-asc">Posts · lowest first</option>
+              <option value="views-desc">Impressions · highest first</option>
+              <option value="views-asc">Impressions · lowest first</option>
+              <option value="smartFollowers-desc">Smart followers · highest first</option>
+              <option value="smartFollowers-asc">Smart followers · lowest first</option>
+            </select>
+          </label>
           <div className="dialog-actions">
             <button
               type="button"
               onClick={(e) => {
-                clearTimeout(timer.current);
                 const form = e.currentTarget.form!;
-                form.querySelectorAll("input").forEach((i) => (i.value = ""));
-                apply(value, 0, 0);
+                apply({ posts: 0, views: 0, sort: "score", ascending: false });
                 form.closest("dialog")?.close();
               }}
             >

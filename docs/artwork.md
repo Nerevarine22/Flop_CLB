@@ -1,6 +1,6 @@
 # FLOP artwork
 
-The [FLOP website](https://flop.finance/) supplies the [wordmark](https://flop.finance/assets/flop-lockup-reverse.svg) in `public/flop.svg` and [chip](https://flop.finance/assets/flop-chip-favicon.svg) in `app/icon.svg`. Creator avatars are X profile images.
+The [FLOP website](https://flop.finance/) supplies the [wordmark](https://flop.finance/assets/flop-lockup-reverse.svg) in `public/flop.svg` and [chip](https://flop.finance/assets/flop-chip-favicon.svg) in `app/flop-icon.svg`. Creator avatars are X profile images.
 
 ## public/launch.webp
 

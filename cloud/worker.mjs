@@ -15,6 +15,18 @@ async function publicData(request, env, ctx) {
   const cache = caches.default;
   const hit = await cache.match(request);
   if (hit) return hit;
+  // Limit only uncached profile reads. Do not let a burst of requests for
+  // different IDs exhaust D1 or interfere with publishing the main board.
+  if (creator && env.PROFILE_LIMITER) {
+    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await env.PROFILE_LIMITER.limit({ key });
+    if (!success) {
+      return new Response("Too many requests", {
+        status: 429,
+        headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+      });
+    }
+  }
   const db = env.DB;
   let response;
   if (activity) {

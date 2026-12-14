@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { usePublication } from "../use-publication";
 import { CalendarDays, CircleHelp, FileText, Users, UserPlus, Eye, Heart } from "lucide-react";
 import { periodStats, type ActivitySnapshot, type Metric, type Period } from "@/lib/activity";
 import { PopUp } from "../controls";
@@ -44,17 +44,11 @@ const periods = [
 ] as const;
 
 export default function ActivityDashboard({ snapshot }: { snapshot: ActivitySnapshot }) {
-  const router = useRouter();
+  usePublication(snapshot.through);
   const [range, setRange] = useState<Period>("30");
   const [metric, setMetric] = useState<Metric>("newcomers");
   const { days, totals } = periodStats(snapshot, range);
   const current = metrics[metric];
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (!document.hidden) router.refresh();
-    }, 120000);
-    return () => clearInterval(timer);
-  }, [router]);
   if (!days.length) return <main className="wrap empty">Waiting for the first scan.</main>;
   return (
     <main className="wrap activity">

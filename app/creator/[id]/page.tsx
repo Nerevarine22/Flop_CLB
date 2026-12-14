@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { ProfileBack } from "../../navigation";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowUpRight,
   Eye,
   Heart,
@@ -55,15 +54,13 @@ function Post({ post: p, handle }: { post: Publication; handle: string }) {
   );
 }
 
-export default async function Creator({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ back?: string }>;
-}) {
+export const revalidate = 600;
+export function generateStaticParams() {
+  return [];
+}
+
+export default async function Creator({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { back } = await searchParams;
   const data = await profile(id);
   if (!data) notFound();
   const { creator: c, posts, best, breakdown: d, share, history, targets } = data;
@@ -88,10 +85,7 @@ export default async function Creator({
   ];
   return (
     <main className="wrap profile">
-      <Link className="return" href={typeof back === "string" && back.startsWith("/?") ? back : "/"}>
-        <ArrowLeft size={17} />
-        Leaderboard
-      </Link>
+      <ProfileBack />
       <section className="panel bio">
         <div className="creator">
           <Avatar src={c.avatarUrl} handle={c.handle} size={56} />

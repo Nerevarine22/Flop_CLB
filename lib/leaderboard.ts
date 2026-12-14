@@ -1,7 +1,11 @@
+import { unstable_cache } from "next/cache";
+import { packRow, pageSize, type Board, type Directory } from "./board";
 import { rankCreators, scoreBreakdown } from "./score.mjs";
 import { bestPost, progress, timeline, type Reading } from "./insights";
 import type { ActivitySnapshot } from "./activity";
 import { topCreators } from "./mosaic";
+
+export { fmt } from "./board";
 
 type Metrics = {
   views: number | null;
@@ -31,9 +35,9 @@ export type Publication = Metrics & {
 
 const api = process.env.FLOP_API_URL || "https://flop-leaderboard-api.taras-bratash.workers.dev";
 
-async function read<T>(path: string): Promise<T> {
+async function read<T>(path: string, ttl = 600): Promise<T> {
   const res = await fetch(new URL(path, api), {
-    next: { revalidate: 120 },
+    ...(ttl ? { next: { revalidate: ttl } } : { cache: "no-store" as const }),
     signal: AbortSignal.timeout(12000),
     redirect: "error",
   });
@@ -41,65 +45,105 @@ async function read<T>(path: string): Promise<T> {
   return res.json();
 }
 
-export const activity = () => read<ActivitySnapshot>("/v1/activity");
+// Activity and the board are published in one D1 transaction. Use the smaller
+// snapshot to discover versions without repeatedly transferring the full board.
+export const activity = unstable_cache(
+  async () => {
+    const snapshot = await read<ActivitySnapshot>("/v1/activity", 0);
+    if (
+      !Number.isSafeInteger(snapshot.through) ||
+      snapshot.through <= 0 ||
+      !snapshot.days?.length ||
+      !Number.isSafeInteger(snapshot.active?.all) ||
+      snapshot.active.all <= 0 ||
+      !Array.isArray(snapshot.changes)
+    ) {
+      throw new Error("Invalid activity snapshot");
+    }
+    return snapshot;
+  },
+  ["flop-activity-v1", api],
+  { revalidate: 300 },
+);
 
+const rankedSnapshot = unstable_cache(
+  async (version: number, expected: number) => {
+    const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board", 0);
+    if (
+      !Number.isSafeInteger(through) ||
+      through < version ||
+      !rows?.length ||
+      (through === version && rows.length !== expected) ||
+      rows.some((c) => !/^[1-9]\d{0,19}$/.test(c.id) || !c.handle || typeof c.name !== "string") ||
+      new Set(rows.map((c) => c.id)).size !== rows.length
+    ) {
+      throw new Error("Invalid leaderboard snapshot");
+    }
+    const all = rankCreators(rows);
+    const mosaic = topCreators(all, through);
+    return {
+      mosaic,
+      through,
+      total: all.length,
+      views: all.reduce((n, c) => n + (c.views ?? 0), 0),
+      topScore: all[0]?.score || 1,
+      posts: all.reduce((n, c) => n + c.posts, 0),
+      checked: all.filter((c) => c.smartChecked !== null).length,
+      unavailable: all.filter((c) => c.smartChecked !== null && c.smartFollowers === null).length,
+      rows: all.map((c) => {
+        delete c.reach;
+        return c;
+      }),
+    };
+  },
+  ["flop-ranked-v1", api],
+  { revalidate: 86400 },
+);
+
+// Warm instances also avoid deserializing the same full snapshot on every
+// uncached profile request. Never retain a rejected promise.
+let current: { version: number; result: ReturnType<typeof rankedSnapshot> } | undefined;
 async function ranked() {
-  const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board");
-  return { all: rankCreators(rows), through };
+  const { through, active } = await activity();
+  if (current && current.version >= through) return current.result;
+  const result = rankedSnapshot(through, active.all);
+  current = { version: through, result };
+  try {
+    return await result;
+  } catch (error) {
+    if (current?.result === result) current = undefined;
+    throw error;
+  }
 }
 
-export async function findRanks(query: string, pinnedId: string) {
-  const { all } = await ranked();
-  const matches = pinnedId
-    ? all.filter((c) => c.id === pinnedId)
-    : all
-        .filter((c) => c.handle.toLowerCase().startsWith(query))
-        .sort(
-          (a, b) =>
-            Number(b.handle.toLowerCase() === query) - Number(a.handle.toLowerCase() === query),
-        );
-  return matches
-    .slice(0, 5)
-    .map(({ id, handle, avatarUrl, rank, score }) => ({ id, handle, avatarUrl, rank, score }));
-}
-
-export type RankResult = Awaited<ReturnType<typeof findRanks>>[number];
-
-export async function leaderboard(
-  search: string,
-  requestedPage: number,
-  minPosts = 0,
-  minViews = 0,
-) {
-  const { all, through } = await ranked();
-  const query = search.replace(/^@/, "").toLowerCase();
-  const matches = all.filter(
-    (c) =>
-      c.posts >= minPosts &&
-      (c.views ?? 0) >= minViews &&
-      (c.handle.toLowerCase().includes(query) || c.name.toLowerCase().includes(query)),
-  );
-  const pages = Math.max(1, Math.ceil(matches.length / 20));
-  const page = Math.min(pages, Math.max(1, requestedPage || 1));
+export async function boardPreview(): Promise<Board> {
+  const { rows, ...summary } = await ranked();
   return {
-    mosaic: topCreators(all, through),
-    rows: matches.slice((page - 1) * 20, page * 20),
-    page,
-    pages,
-    total: all.length,
-    matched: matches.length,
-    views: all.reduce((n, c) => n + (c.views ?? 0), 0),
-    topScore: all[0]?.score || 1,
-    posts: all.reduce((n, c) => n + c.posts, 0),
-    checked: all.filter((c) => c.smartChecked !== null).length,
-    unavailable: all.filter((c) => c.smartChecked !== null && c.smartFollowers === null).length,
-    through,
+    ...summary,
+    rows: rows
+      .slice(0, pageSize)
+      .map(({ id, handle, name, avatarUrl, posts, views, smartFollowers, score, rank }) => ({
+        id,
+        handle,
+        name,
+        avatarUrl,
+        posts,
+        views,
+        smartFollowers,
+        score,
+        rank,
+      })),
   };
+}
+
+export async function directory(): Promise<Directory> {
+  const { rows, ...summary } = await ranked();
+  return { ...summary, rows: rows.map(packRow) };
 }
 
 export async function profile(id: string) {
   if (!/^[1-9]\d{0,19}$/.test(id)) return null;
-  const { all, through } = await ranked();
+  const { rows: all, through } = await ranked();
   const creator = all.find((c) => c.id === id);
   if (!creator) return null;
   const [posts, archive] = await Promise.all([
@@ -116,6 +160,3 @@ export async function profile(id: string) {
     history: archive && timeline(archive, creator, through),
   };
 }
-
-const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
-export const fmt = (n: number | null) => (n === null ? "—" : formatter.format(n));

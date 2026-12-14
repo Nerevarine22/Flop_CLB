@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Daily creator growth, posts, impressions and interactions on X for FLOP.",
 };
 
-export const revalidate = 120;
+export const revalidate = 300;
 
 export default async function ActivityPage() {
   const snapshot = await activity();

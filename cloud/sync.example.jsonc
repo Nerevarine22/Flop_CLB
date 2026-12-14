@@ -4,6 +4,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "preview_urls": false,
+  "vars": { "FLOP_SITE_URL": "https://flopclb.vercel.app" },
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "flop-leaderboard", "database_id": "REPLACE_WITH_D1_ID" }

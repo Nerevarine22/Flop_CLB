@@ -312,6 +312,7 @@ export async function tick(
         state.batch,
       ),
     ]);
+    return "published";
   } catch (error) {
     const message = issueFor(error);
     const pause = message === "Credit limit" || message === "Invalid cursor";
@@ -325,9 +326,27 @@ export async function tick(
   }
 }
 
+// These are public, cacheable GETs. No provider credentials or personal
+// data are sent. A failed warm-up must never retry a committed scan.
+export async function warmSite(site, request = fetch) {
+  const url = new URL(site);
+  if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid site URL");
+  for (const path of ["/api/board", "/", "/activity", "/api/version"]) {
+    const response = await request(new URL(path, url.origin), {
+      redirect: "error",
+      signal: AbortSignal.timeout(4000),
+    });
+    await response.body?.cancel();
+    if (!response.ok) throw new Error("Unable to warm site");
+  }
+}
+
 const worker = {
   async scheduled(_controller, env) {
-    await tick(env);
+    const result = await tick(env);
+    if (result === "published" && env.FLOP_SITE_URL) {
+      await warmSite(env.FLOP_SITE_URL).catch(() => console.warn("Site warm-up failed"));
+    }
   },
 };
 export default worker;

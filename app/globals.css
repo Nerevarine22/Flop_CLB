@@ -44,6 +44,7 @@ a {
   text-decoration: none;
 }
 input,
+select,
 button {
   color: inherit;
   font: inherit;
@@ -244,6 +245,24 @@ thead th {
   height: 50px;
   white-space: nowrap;
 }
+.board .toolbar {
+  scroll-margin-top: 16px;
+}
+.board thead button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.board thead button svg {
+  vertical-align: middle;
+}
+.board thead th[aria-sort],
+.board thead button:hover,
+.empty button {
+  color: var(--cyan);
+}
+.board thead .score:not([aria-sort]) {
+  color: var(--muted);
+}
 .rank {
   text-align: center;
   width: 9%;
@@ -414,6 +433,7 @@ tr,
   outline-offset: 4px;
 }
 .search:focus-within,
+form select:focus,
 form input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px #3eacd218;
@@ -515,7 +535,10 @@ form label {
   margin-top: 16px;
   font-size: 14px;
 }
+form select,
 form input {
+  min-width: 0;
+  width: 100%;
   font-size: 16px;
   padding: 10px 12px;
   border-radius: var(--radius);

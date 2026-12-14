@@ -1,4 +1,4 @@
-import { fmt } from "@/lib/leaderboard";
+import { fmt } from "@/lib/board";
 
 const colors = [
   ["#ffe893", "#ffc134", "#d17b0d", "#895109"],
