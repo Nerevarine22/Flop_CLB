@@ -35,11 +35,15 @@ export function navigate(href: string, push = false) {
 
 export function ProfileBack() {
   const back = new URLSearchParams(useQuery()).get("back");
-  const href = back?.startsWith("/?") ? boardHref(parseFilters(back.slice(1))) : "/";
+  const filters = parseFilters(back?.startsWith("/?") ? back.slice(1) : "");
+  const { period } = filters;
   return (
-    <Link className="return" href={href} prefetch={false}>
-      <ArrowLeft size={17} />
-      Leaderboard
-    </Link>
+    <div className="profile-nav">
+      <Link className="return" href={boardHref(filters)} prefetch={false}>
+        <ArrowLeft size={17} />
+        {period === "all" ? "Leaderboard" : period + " leaderboard"}
+      </Link>
+      {period !== "all" && <span>All-time profile</span>}
+    </div>
   );
 }

@@ -1,6 +1,12 @@
 import type { MosaicData } from "./mosaic";
 
 export const pageSize = 20;
+export const windows = { "24h": 1, "7d": 7, "30d": 30 } as const;
+export type Period = keyof typeof windows | "all";
+export const periods: Period[] = ["24h", "7d", "30d", "all"];
+export function parsePeriod(value: string | null): Period {
+  return value === "24h" || value === "7d" || value === "30d" ? value : "all";
+}
 export type Row = {
   id: string;
   handle: string;
@@ -59,7 +65,6 @@ export function unpack(data: Directory): Board {
     data.through <= 0 ||
     !Array.isArray(data.rows) ||
     data.rows.length !== data.total ||
-    !data.total ||
     !Array.isArray(data.mosaic?.leaders)
   ) {
     throw new Error("Incomplete directory");
@@ -108,6 +113,7 @@ export function findRanks(rows: Row[], handle: string) {
 
 export type SortKey = "posts" | "views" | "smartFollowers" | "score";
 export type Filters = {
+  period: Period;
   q: string;
   posts: number;
   views: number;
@@ -124,6 +130,7 @@ export function parseFilters(search: string): Filters {
   const params = new URLSearchParams(search);
   const sort = params.get("sort");
   return {
+    period: parsePeriod(params.get("period")),
     q: params.get("q") ?? "",
     posts: amount(params.get("posts")),
     views: amount(params.get("views")),
@@ -135,6 +142,7 @@ export function parseFilters(search: string): Filters {
 
 export function boardHref(filters: Filters) {
   const search = new URLSearchParams();
+  if (filters.period !== "all") search.set("period", filters.period);
   if (filters.q) search.set("q", filters.q);
   if (filters.posts) search.set("posts", String(filters.posts));
   if (filters.views) search.set("views", String(filters.views));

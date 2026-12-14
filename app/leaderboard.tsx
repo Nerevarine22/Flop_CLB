@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
 import {
   boardHref,
   fmt,
   pageSize,
   parseFilters,
+  periods,
   selectPage,
   type Board,
+  type Period,
   type SortKey,
 } from "@/lib/board";
 import { useDirectory } from "./use-directory";
@@ -48,14 +50,16 @@ function changePage(event: MouseEvent<HTMLAnchorElement>) {
   document.querySelector(".board .toolbar")?.scrollIntoView({ block: "start" });
 }
 
-export default function Leaderboard({ initial }: { initial: Board }) {
+export default function Leaderboard({ initial: boards }: { initial: Record<Period, Board> }) {
   const filters = parseFilters(useQuery());
-  const { q, posts: minPosts, views: minViews, sort, ascending } = filters;
+  const { period, q, posts: minPosts, views: minViews, sort, ascending } = filters;
+  const initial = boards[period];
   const pinned = usePin();
   const [find, setFind] = useState(false);
   const preview = selectPage(initial, filters);
   const pinInPreview = !!pinned && initial.rows.some((c) => c.id === pinned);
   const { data, directory, retry } = useDirectory(
+    period,
     initial,
     preview.needsDirectory || (!!pinned && !pinInPreview) || find,
   );
@@ -83,8 +87,30 @@ export default function Leaderboard({ initial }: { initial: Board }) {
   return (
     <main className="wrap board">
       <div className="board-heading">
-        <h1>Creator Leaderboard</h1>
-        <div className="summary">
+        <div className="board-title">
+          <h1>Creator Leaderboard</h1>
+          <div
+            role="group"
+            aria-label="Leaderboard period"
+            className="board-period"
+            style={{ "--selected": periods.indexOf(period) } as CSSProperties}
+          >
+            {periods.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={period === value}
+                onClick={() => {
+                  if (value !== period)
+                    navigate(boardHref({ ...filters, period: value, page: 1 }), true);
+                }}
+              >
+                {value === "all" ? "All time" : value}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="summary" aria-live="polite" aria-atomic="true">
           <span>
             <Users />
             {fmt(total)} <small>Creators</small>
@@ -99,7 +125,7 @@ export default function Leaderboard({ initial }: { initial: Board }) {
           </span>
         </div>
       </div>
-      <CreatorMap map={data.mosaic} back={back} />
+      <CreatorMap map={data.mosaic} back={back} period={period} through={through} />
       <div className="toolbar">
         <Tools
           filters={filters}
@@ -132,8 +158,10 @@ export default function Leaderboard({ initial }: { initial: Board }) {
           </p>
           <h3>Post metrics</h3>
           <p>
-            Each scan revisits up to 200 posts. We check recent posts more often and rotate through
-            older ones. Impressions and interactions reflect the latest available counts.
+            The selected period ends at the scan time. Only posts published during that period
+            contribute to the ranking. Each scan revisits up to 200 posts. We check recent posts
+            more often and rotate through older ones. Impressions and interactions reflect the
+            latest available counts.
           </p>
           <h3>Smart followers</h3>
           <p>
@@ -175,7 +203,7 @@ export default function Leaderboard({ initial }: { initial: Board }) {
           </thead>
           <tbody
             aria-busy={needsDirectory}
-            key={[q, page, minPosts, minViews, sort, ascending].join(":")}
+            key={[period, q, page, minPosts, minViews, sort, ascending].join(":")}
           >
             {rows.map((c, i) => (
               <ActionRow key={c.id} style={{ animationDelay: Math.min(i, 6) * 22 + "ms" }}>
@@ -229,9 +257,12 @@ export default function Leaderboard({ initial }: { initial: Board }) {
           !rows.length && (
             <div className="empty" role="status">
               <SearchX />
-              <p>No creators found.</p>
-              <button type="button" onClick={() => navigate("/")}>
-                Clear search and filters
+              <p>{total ? "No creators found." : "No qualifying posts in this period."}</p>
+              <button
+                type="button"
+                onClick={() => navigate(total ? boardHref({ ...parseFilters(""), period }) : "/")}
+              >
+                {total ? "Clear search and filters" : "View all time"}
               </button>
             </div>
           )
@@ -272,7 +303,9 @@ export default function Leaderboard({ initial }: { initial: Board }) {
       <footer>
         {checked < total
           ? `Preliminary scores · ${fmt(checked)} of ${fmt(total)} creators checked`
-          : "All-time creator scores"}{" "}
+          : period === "all"
+            ? "All-time creator scores"
+            : period + " creator scores"}{" "}
         · {fmt(unavailable)} Smart Follower counts unavailable
       </footer>
     </main>

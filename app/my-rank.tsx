@@ -106,7 +106,11 @@ export function PinnedRank({ back, rows, retry }: Props & { retry: () => void })
         <Result creator={creator} back={back} pinned />
       ) : (
         <div className="rank-result">
-          <span>{rows ? "Pinned creator is no longer ranked." : "Couldn’t load your rank."}</span>
+          <span>
+            {rows
+              ? "No posts from your pinned creator in this period."
+              : "Couldn’t load your rank."}
+          </span>
           {!rows && (
             <button type="button" className="text-link" onClick={retry}>
               Retry
@@ -188,7 +192,7 @@ export function FindRank({ back, rows: directory, load }: Props & { load: () => 
                 </button>
               </p>
             ) : !rows.length ? (
-              <p>No match yet. Check the handle or try again after the next scan.</p>
+              <p>No match in this period. Check the handle or select a longer period.</p>
             ) : (
               rows.map((c) => <Result key={c.id} creator={c} back={back} />)
             )}

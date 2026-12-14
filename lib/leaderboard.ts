@@ -3,6 +3,8 @@ import {
   isCurrentBoard,
   packRow,
   pageSize,
+  windows,
+  type Period,
   type Board,
   type BoardVersion,
   type Directory,
@@ -12,6 +14,7 @@ import { postPreview } from "./cashtags.mjs";
 import { bestPost, progress, timeline, type Reading } from "./insights";
 import type { ActivitySnapshot } from "./activity";
 import { topCreators } from "./mosaic";
+import { inWindow, type RecentPost } from "./periods";
 
 export { fmt } from "./board";
 
@@ -24,6 +27,7 @@ type Metrics = {
 
 type Creator = Metrics & {
   reach?: [number, number | null][];
+  recent?: RecentPost[];
   id: string;
   handle: string;
   avatarUrl: string | null;
@@ -74,6 +78,35 @@ export const activity = unstable_cache(
   { revalidate: 300 },
 );
 
+function buildBoard(creators: Creator[], through: number, days?: number) {
+  const all = rankCreators(days ? inWindow(creators, through, days) : creators);
+  const mosaic = topCreators(all, through, days);
+  for (const c of all) {
+    delete c.reach;
+    delete c.recent;
+  }
+  return {
+    mosaic,
+    through,
+    total: all.length,
+    views: all.reduce((n, c) => n + (c.views ?? 0), 0),
+    topScore: all[0]?.score || 1,
+    posts: all.reduce((n, c) => n + c.posts, 0),
+    checked: all.filter((c) => c.smartChecked !== null).length,
+    unavailable: all.filter((c) => c.smartChecked !== null && c.smartFollowers === null).length,
+    rows: all,
+  };
+}
+
+function buildBoards({ rows, through }: { rows: Creator[]; through: number }) {
+  return {
+    all: buildBoard(rows, through),
+    "24h": buildBoard(rows, through, windows["24h"]),
+    "7d": buildBoard(rows, through, windows["7d"]),
+    "30d": buildBoard(rows, through, windows["30d"]),
+  };
+}
+
 const rankedSnapshot = unstable_cache(
   async (version: BoardVersion) => {
     const { rows, through } = await read<{ rows: Creator[]; through: number }>("/v1/board", 0);
@@ -89,30 +122,16 @@ const rankedSnapshot = unstable_cache(
     ) {
       throw new Error("Invalid leaderboard snapshot");
     }
-    const all = rankCreators(rows);
-    const mosaic = topCreators(all, through);
-    return {
-      mosaic,
-      through,
-      total: all.length,
-      views: all.reduce((n, c) => n + (c.views ?? 0), 0),
-      topScore: all[0]?.score || 1,
-      posts: all.reduce((n, c) => n + c.posts, 0),
-      checked: all.filter((c) => c.smartChecked !== null).length,
-      unavailable: all.filter((c) => c.smartChecked !== null && c.smartFollowers === null).length,
-      rows: all.map((c) => {
-        delete c.reach;
-        return c;
-      }),
-    };
+    return buildBoards({ rows, through });
   },
-  ["flop-ranked-v1", api],
+  ["flop-ranked-v2", api],
   { revalidate: 86400 },
 );
 
 // Warm instances also avoid deserializing the same full snapshot on every
 // uncached profile request. Never retain a rejected promise.
 let current: { version: BoardVersion; result: ReturnType<typeof rankedSnapshot> } | undefined;
+
 async function ranked() {
   const { through, active, days } = await activity();
   const version = { through, total: active.all, posts: days.reduce((n, day) => n + day.posts, 0) };
@@ -127,8 +146,7 @@ async function ranked() {
   }
 }
 
-export async function boardPreview(): Promise<Board> {
-  const { rows, ...summary } = await ranked();
+function preview({ rows, ...summary }: Board): Board {
   return {
     ...summary,
     rows: rows
@@ -147,14 +165,24 @@ export async function boardPreview(): Promise<Board> {
   };
 }
 
-export async function directory(): Promise<Directory> {
-  const { rows, ...summary } = await ranked();
+export async function boardPreview() {
+  const data = await ranked();
+  return {
+    all: preview(data.all),
+    "24h": preview(data["24h"]),
+    "7d": preview(data["7d"]),
+    "30d": preview(data["30d"]),
+  };
+}
+
+export async function directory(period: Period = "all"): Promise<Directory> {
+  const { rows, ...summary } = (await ranked())[period];
   return { ...summary, rows: rows.map(packRow) };
 }
 
 export async function profile(id: string) {
   if (!/^[1-9]\d{0,19}$/.test(id)) return null;
-  const { rows: all, through } = await ranked();
+  const { rows: all, through } = (await ranked()).all;
   const creator = all.find((c) => c.id === id);
   if (!creator) return null;
   const [publications, archive] = await Promise.all([

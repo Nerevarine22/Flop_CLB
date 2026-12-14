@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, Info } from "lucide-react";
 import type { MosaicData } from "@/lib/mosaic";
+import { windows, type Period } from "@/lib/board";
 import Avatar from "./avatar";
 import { PopUp } from "./controls";
 import { Trophy } from "./rank";
@@ -88,9 +89,23 @@ function Tile({ creator: c, back }: { creator: Leader; back: string }) {
   );
 }
 
-export default function CreatorMap({ map, back }: { map: MosaicData; back: string }) {
+const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+export default function CreatorMap({
+  map,
+  back,
+  period,
+  through,
+}: {
+  map: MosaicData;
+  back: string;
+  period: Period;
+  through: number;
+}) {
   const [more, setMore] = useState(false);
   const { leaders, bucketDays } = map;
+  const days = period === "all" ? 0 : windows[period];
+  const interval = bucketDays < 1 ? bucketDays * 24 + "-hour" : bucketDays + "-day";
   if (!leaders.length) return null;
   const group = (from: number, to: number) => {
     const members = leaders.slice(from, to);
@@ -119,13 +134,13 @@ export default function CreatorMap({ map, back }: { map: MosaicData; back: strin
           }
         >
           <p>
-            Each percentage is the creator’s share of all leaderboard points. The map always shows the
-            all-time leaders, even when you filter the table.
+            Each percentage is the creator’s share of all points in the selected period. Search and
+            table filters leave the map unchanged.
           </p>
           <h3>Mini charts</h3>
           <p>
-            Each line groups impressions by post date in {bucketDays}-day intervals since August 18,
-            2026. Each creator has their own scale. Peaks mark posts with more impressions.
+            Lines group impressions by publication time in {interval} intervals. Each creator has
+            their own scale. Peaks mark posts with more impressions.
           </p>
           <h3>Last qualifying post</h3>
           <ul className="map-legend">
@@ -135,7 +150,16 @@ export default function CreatorMap({ map, back }: { map: MosaicData; back: strin
           </ul>
         </PopUp>
         <span className="map-period">
-          All time <i /> Since Aug 18, 2026
+          {days ? (
+            <>
+              {days === 1 ? "Last 24 hours" : "Last " + days + " days"} <i />
+              {date.format((through - days * 86400) * 1000)} – {date.format(through * 1000)} UTC
+            </>
+          ) : (
+            <>
+              All time <i /> Since Aug 18, 2026
+            </>
+          )}
         </span>
         {leaders.length > 6 && (
           <button

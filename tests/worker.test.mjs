@@ -283,6 +283,7 @@ test("D1 publishes a complete scan, excludes the founder and sleeps for four hou
   const board = JSON.parse(row("SELECT payload FROM board_snapshot").payload);
   assert.equal(board.length, 1);
   assert.equal(board[0].posts, 2);
+    assert.deepEqual(board[0].recent, Array(2).fill([now - 60, 22, null, null, null]));
   assert.equal(board[0].smartFollowers, 11);
   assert.ok(row("SELECT through FROM board_state").through >= now);
   const count = calls.length;

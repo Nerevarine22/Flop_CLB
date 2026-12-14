@@ -7,7 +7,13 @@
 .profile-label, .rank-goal > div, .plot-title, .plot-dates {
   justify-content: space-between;
 }
-.profile .return { margin-bottom: 18px; }
+.profile-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.profile-nav span { color: var(--muted); font-size: 12px; }
 .profile .position {
   background: var(--tint);
   padding: 9px 14px;

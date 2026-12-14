@@ -137,7 +137,7 @@ export function Tools({
             form.closest("dialog")?.close();
           }}
         >
-          <p>Filter the list while keeping each creator’s all-time rank.</p>
+          <p>Filters keep each creator’s rank for the selected period.</p>
           <label>
             Minimum posts
             <input

@@ -47,7 +47,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </p>
                 <h3>Creator score</h3>
                 <p>
-                  We combine impressions, likes, reposts and quotes across the entire period. Audience
+                  The leaderboard uses posts published in the selected period ending at the last scan.
+                  We combine their latest impressions, likes, reposts and quotes. Audience
                   quality, reach relative to followers and up to 20 posts add to your score. High
                   engagement rates can trigger a penalty.
                 </p>
