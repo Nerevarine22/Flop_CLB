@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePublication } from "../use-publication";
+import { readLive } from "@/lib/publication";
 import { CalendarDays, CircleHelp, FileText, Users, UserPlus, Eye, Heart } from "lucide-react";
 import { periodStats, type ActivitySnapshot, type Metric, type Period } from "@/lib/activity";
 import { PopUp } from "../controls";
@@ -43,8 +44,12 @@ const periods = [
   ["all", "All time"],
 ] as const;
 
-export default function ActivityDashboard({ snapshot }: { snapshot: ActivitySnapshot }) {
-  usePublication(snapshot.through);
+async function loadActivity() {
+  return readLive<ActivitySnapshot>("/api/live/activity");
+}
+
+export default function ActivityDashboard({ snapshot: initial }: { snapshot: ActivitySnapshot }) {
+  const snapshot = usePublication(initial, loadActivity);
   const [range, setRange] = useState<Period>("30");
   const [metric, setMetric] = useState<Metric>("newcomers");
   const { days, totals } = periodStats(snapshot, range);

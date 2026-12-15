@@ -14,6 +14,7 @@ import {
 } from "@/lib/board";
 import { useDirectory } from "./use-directory";
 import { usePublication } from "./use-publication";
+import { readLive } from "@/lib/publication";
 import { navigate, useQuery } from "./navigation";
 import Link from "next/link";
 import {
@@ -50,7 +51,20 @@ function changePage(event: MouseEvent<HTMLAnchorElement>) {
   document.querySelector(".board .toolbar")?.scrollIntoView({ block: "start" });
 }
 
-export default function Leaderboard({ initial: boards }: { initial: Record<Period, Board> }) {
+async function loadPreviews() {
+  const boards = await readLive<Record<Period, Board>>("/api/live/preview");
+  const through = boards.all.through;
+  if (periods.some((period) => boards[period].through !== through)) {
+    throw new Error("Mismatched leaderboard periods");
+  }
+  return { through, boards };
+}
+
+export default function Leaderboard({ initial: serverBoards }: { initial: Record<Period, Board> }) {
+  const { boards } = usePublication(
+    { through: serverBoards.all.through, boards: serverBoards },
+    loadPreviews,
+  );
   const filters = parseFilters(useQuery());
   const { period, q, posts: minPosts, views: minViews, sort, ascending } = filters;
   const initial = boards[period];
@@ -63,7 +77,6 @@ export default function Leaderboard({ initial: boards }: { initial: Record<Perio
     initial,
     preview.needsDirectory || (!!pinned && !pinInPreview) || find,
   );
-  usePublication(data.through);
   const { total, posts, views, topScore, checked, through, unavailable } = data;
   const result = data === initial ? preview : selectPage(data, filters);
   const { page, pages, matched, needsDirectory } = result;

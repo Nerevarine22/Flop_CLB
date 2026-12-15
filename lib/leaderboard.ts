@@ -59,24 +59,24 @@ async function read<T>(path: string, ttl = 600): Promise<T> {
 
 // Activity and the board are published in one D1 transaction. Use the smaller
 // snapshot to discover versions without repeatedly transferring the full board.
-export const activity = unstable_cache(
-  async () => {
-    const snapshot = await read<ActivitySnapshot>("/v1/activity", 0);
-    if (
-      !Number.isSafeInteger(snapshot.through) ||
-      snapshot.through <= 0 ||
-      !snapshot.days?.length ||
-      !Number.isSafeInteger(snapshot.active?.all) ||
-      snapshot.active.all <= 0 ||
-      !Array.isArray(snapshot.changes)
-    ) {
-      throw new Error("Invalid activity snapshot");
-    }
-    return snapshot;
-  },
-  ["flop-activity-v2", api],
-  { revalidate: 300 },
-);
+export async function latestActivity() {
+  const snapshot = await read<ActivitySnapshot>("/v1/activity", 0);
+  if (
+    !Number.isSafeInteger(snapshot.through) ||
+    snapshot.through <= 0 ||
+    !snapshot.days?.length ||
+    !Number.isSafeInteger(snapshot.active?.all) ||
+    snapshot.active.all <= 0 ||
+    !Array.isArray(snapshot.changes)
+  ) {
+    throw new Error("Invalid activity snapshot");
+  }
+  return snapshot;
+}
+
+export const activity = unstable_cache(latestActivity, ["flop-activity-v2", api], {
+  revalidate: 300,
+});
 
 function buildBoard(creators: Creator[], through: number, days?: number) {
   const all = rankCreators(days ? inWindow(creators, through, days) : creators);
@@ -132,8 +132,8 @@ const rankedSnapshot = unstable_cache(
 // uncached profile request. Never retain a rejected promise.
 let current: { version: BoardVersion; result: ReturnType<typeof rankedSnapshot> } | undefined;
 
-async function ranked() {
-  const { through, active, days } = await activity();
+async function ranked(snapshot?: ActivitySnapshot) {
+  const { through, active, days } = snapshot ?? (await activity());
   const version = { through, total: active.all, posts: days.reduce((n, day) => n + day.posts, 0) };
   if (current && isCurrentBoard(current.version, version)) return current.result;
   const result = rankedSnapshot(version);
@@ -165,8 +165,8 @@ function preview({ rows, ...summary }: Board): Board {
   };
 }
 
-export async function boardPreview() {
-  const data = await ranked();
+export async function boardPreview(snapshot?: ActivitySnapshot) {
+  const data = await ranked(snapshot);
   return {
     all: preview(data.all),
     "24h": preview(data["24h"]),
@@ -175,8 +175,11 @@ export async function boardPreview() {
   };
 }
 
-export async function directory(period: Period = "all"): Promise<Directory> {
-  const { rows, ...summary } = (await ranked())[period];
+export async function directory(
+  period: Period = "all",
+  snapshot?: ActivitySnapshot,
+): Promise<Directory> {
+  const { rows, ...summary } = (await ranked(snapshot))[period];
   return { ...summary, rows: rows.map(packRow) };
 }
 
